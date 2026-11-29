@@ -1,0 +1,26 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Environment secrets
+.env*
+!.env.example
+
+# Temporary files
+~$*
+/winget
+
+# Supabase local metadata
+supabase/.temp/
+
+# Local AI Studio artifacts
+.aistudio/
+
+# Supabase local metadata
+supabase/.temp/
+.aistudio/
+supabase/.temp/
+src/assets/images/realty_hub_ref_layout_1793174500320.jpg
