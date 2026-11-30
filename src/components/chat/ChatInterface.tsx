@@ -6,11 +6,11 @@ import { supabase } from '../../lib/supabase';
 import { fetchWorkspaceContext } from '../../services/contentAssets';
 import { WorkspaceRole } from '../../types/contentAsset';
 import { resolveModuleDataMode } from '../../utils/appMode';
+import { authorizedApiFetch } from '../../utils/apiAuth';
 import {
   CHAT_CLIENT_LIMITS,
   ChatDisplayMessage,
   ChatHistoryTurn,
-  isAuthRecoveryStatus,
   mapChatApiError,
 } from '../../utils/chatUtils';
 
@@ -25,6 +25,7 @@ export default function ChatInterface() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<WorkspaceRole>(
     isLiveMode ? 'Viewer' : 'Owner'
@@ -88,34 +89,12 @@ export default function ChatInterface() {
           ['Owner', 'Admin', 'Editor'].includes(userRole)
       );
 
-  const resolveAccessToken = async (): Promise<string | null> => {
-    if (!isLiveMode || !supabase) return null;
-
-    const { data, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) return null;
-
-    let activeSession = data.session ?? session;
-    const nowSec = Math.floor(Date.now() / 1000);
-
-    if (
-      activeSession?.expires_at &&
-      activeSession.expires_at <= nowSec + 30
-    ) {
-      const { data: refreshed, error: refreshError } =
-        await supabase.auth.refreshSession();
-      if (!refreshError && refreshed.session) {
-        activeSession = refreshed.session;
-      }
-    }
-
-    return activeSession?.access_token ?? null;
-  };
-
   const sendMessage = async () => {
     const trimmed = input.trim();
     if (!trimmed || inFlightRef.current || pending) return;
 
     setNeedsSignIn(false);
+    setNeedsEmailVerification(false);
 
     if (dataMode === 'loading' || contextLoading) {
       setError('Verifying your authentication session. Please wait.');
@@ -152,47 +131,34 @@ export default function ChatInterface() {
     setError('');
 
     try {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-
-      if (isLiveMode) {
-        const token = await resolveAccessToken();
-        if (!token) {
-          setNeedsSignIn(true);
-          setError(mapChatApiError(401));
-          return;
-        }
-        headers.Authorization = `Bearer ${token}`;
-      }
-
-      const response = await fetch('/api/chat', {
+      const apiResult = await authorizedApiFetch<{
+        response?: string;
+        history?: ChatHistoryTurn[];
+      }>({
+        url: '/api/chat',
         method: 'POST',
-        headers,
-        body: JSON.stringify({
+        body: {
           message: trimmed,
           history,
           ...(workspaceId ? { workspaceId } : {}),
-        }),
+        },
+        isLiveMode,
+        authProvider: supabase?.auth,
+        fallbackSession: session,
       });
 
-      let data: {
-        response?: string;
-        history?: ChatHistoryTurn[];
-        error?: string;
-      } | null = null;
+      const data = apiResult.data;
 
-      try {
-        data = await response.json();
-      } catch {
-        data = null;
-      }
-
-      if (!response.ok || typeof data?.response !== 'string') {
-        if (isAuthRecoveryStatus(response.status)) {
+      if (!apiResult.ok || typeof data?.response !== 'string') {
+        if (apiResult.needsSignIn) {
           setNeedsSignIn(true);
         }
-        setError(mapChatApiError(response.status, data?.error));
+        if (apiResult.errorCode === 'EMAIL_NOT_VERIFIED') {
+          setNeedsEmailVerification(true);
+        }
+        setError(
+          mapChatApiError(apiResult.status, apiResult.error, apiResult.errorCode)
+        );
         return;
       }
 
@@ -251,6 +217,14 @@ export default function ChatInterface() {
               className="font-semibold text-rose-900 underline hover:no-underline"
             >
               Sign in
+            </Link>
+          )}
+          {needsEmailVerification && (
+            <Link
+              to="/verify-email"
+              className="font-semibold text-rose-900 underline hover:no-underline"
+            >
+              Verify email
             </Link>
           )}
         </div>

@@ -484,3 +484,80 @@ test('POST /api/chat rejects client-supplied apiKey and times out gracefully wit
     assert.match(timeoutBody.error, /timed out/i);
   });
 });
+
+test('POST /api/chat enforces auth before body parsing, rejects conflicting workspaceId sources, and sets safe headers', async () => {
+  const { router, getGeminiCalls } = buildTestApiRouter();
+  await withApiServer(router, async (baseUrl) => {
+    // Malformed JSON without auth must still return 401 (auth runs before JSON parser)
+    const unauthMalformedRes = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{not-valid-json',
+    });
+    assert.equal(unauthMalformedRes.status, 401);
+    assert.equal(unauthMalformedRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(unauthMalformedRes.headers.get('cache-control'), 'no-store');
+    assert.equal(unauthMalformedRes.headers.get('access-control-allow-origin'), null);
+
+    // Conflicting workspaceId in query vs body must return 400
+    const conflictRes = await fetch(
+      `${baseUrl}/api/chat?workspaceId=${WS_ALPHA}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer token-editor',
+        },
+        body: JSON.stringify({
+          message: 'Conflicting workspace check',
+          workspaceId: WS_BETA,
+        }),
+      }
+    );
+    assert.equal(conflictRes.status, 400);
+    assert.equal(getGeminiCalls(), 0);
+  });
+});
+
+test('Production API router strictly blocks demo fallback even if allowDemoFallback=true is passed', async () => {
+  let geminiCalls = 0;
+  const prodRouter = createApiRouter({
+    mode: 'production',
+    allowDemoFallback: true,
+    supabaseConfig: { status: 'unconfigured' },
+    isGeminiConfigured: () => true,
+    generateReply: async () => {
+      geminiCalls += 1;
+      return 'Should never run in production';
+    },
+  });
+
+  await withApiServer(prodRouter, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Bypass test' }),
+    });
+    assert.equal(res.status, 503);
+    assert.equal(geminiCalls, 0);
+  });
+});
+
+test('Membership resolvers order workspace_members by joined_at matching the database schema', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+
+  const middlewareSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'server/authMiddleware.ts'),
+    'utf8'
+  );
+  const serviceSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/services/contentAssets.ts'),
+    'utf8'
+  );
+
+  assert.match(middlewareSource, /\.from\('workspace_members'\)[\s\S]*?\.order\('joined_at'/);
+  assert.doesNotMatch(middlewareSource, /\.from\('workspace_members'\)[\s\S]*?\.order\('created_at'/);
+  assert.match(serviceSource, /\.from\('workspace_members'\)[\s\S]*?\.order\('joined_at'/);
+  assert.doesNotMatch(serviceSource, /\.from\('workspace_members'\)[\s\S]*?\.order\('created_at'/);
+});

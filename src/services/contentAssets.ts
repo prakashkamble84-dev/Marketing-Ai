@@ -34,7 +34,7 @@ export async function fetchWorkspaceContext(
     .select('workspace_id, role')
     .eq('user_id', userId)
     .eq('status', 'Active')
-    .order('created_at', { ascending: true });
+    .order('joined_at', { ascending: true });
 
   if (membersError) {
     throw new Error(membersError.message || 'Failed to load workspace membership.');

@@ -366,4 +366,41 @@ test('/api/chat handles missing Gemini config and misconfigured Supabase safely'
     });
     assert.equal(res.status, 503);
   });
+
+  const devDemoRouter = createChatRouter({
+    mode: 'development',
+    supabaseConfig: { status: 'unconfigured' },
+    allowDemoFallback: true,
+    isGeminiConfigured: () => true,
+    generateReply: async (contents) =>
+      `Demo reply: ${contents[contents.length - 1]?.parts[0]?.text || ''}`,
+  });
+
+  await withServer(devDemoRouter, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Hello dev demo' }),
+    });
+    assert.equal(res.status, 200);
+    const data = (await res.json()) as { response: string };
+    assert.equal(data.response, 'Demo reply: Hello dev demo');
+  });
+
+  const prodBlockedEvenWithFlagRouter = createChatRouter({
+    mode: 'production',
+    supabaseConfig: { status: 'unconfigured' },
+    allowDemoFallback: true,
+    isGeminiConfigured: () => true,
+    generateReply: async () => 'Should never run in production',
+  });
+
+  await withServer(prodBlockedEvenWithFlagRouter, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Production bypass attempt' }),
+    });
+    assert.equal(res.status, 503);
+  });
 });

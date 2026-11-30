@@ -14,7 +14,8 @@ import { supabase } from '../../lib/supabase';
 import { fetchWorkspaceContext } from '../../services/contentAssets';
 import { WorkspaceRole } from '../../types/contentAsset';
 import { resolveModuleDataMode } from '../../utils/appMode';
-import { isAuthRecoveryStatus, mapChatApiError } from '../../utils/chatUtils';
+import { authorizedApiFetch } from '../../utils/apiAuth';
+import { mapChatApiError } from '../../utils/chatUtils';
 import {
   Badge,
   Button,
@@ -52,6 +53,7 @@ export default function Studio() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
   const [copied, setCopied] = useState(false);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<WorkspaceRole>(
@@ -125,6 +127,7 @@ export default function Studio() {
   const handleGenerate = async () => {
     setError('');
     setNeedsSignIn(false);
+    setNeedsEmailVerification(false);
     setCopied(false);
 
     if (isDemoMode) {
@@ -168,17 +171,6 @@ export default function Studio() {
 
     setLoading(true);
     try {
-      const { data, error: sessionErr } = await supabase.auth.getSession();
-      const token =
-        (!sessionErr && data.session?.access_token) ||
-        session?.access_token ||
-        null;
-      if (!token) {
-        setNeedsSignIn(true);
-        setError(mapChatApiError(401));
-        return;
-      }
-
       const prompt = [
         `Create a concise ${activeType} marketing draft for ${brand.name || 'our brand'}.`,
         `Promoting: ${form.product.trim()}.`,
@@ -189,31 +181,31 @@ export default function Studio() {
         .filter(Boolean)
         .join(' ');
 
-      const response = await fetch('/api/chat', {
+      const apiResult = await authorizedApiFetch<{ response?: string }>({
+        url: '/api/chat',
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+        body: {
           message: prompt,
           history: [],
           workspaceId,
-        }),
+        },
+        isLiveMode: true,
+        authProvider: supabase.auth,
+        fallbackSession: session,
       });
 
-      let payload: { response?: string; error?: string } | null = null;
-      try {
-        payload = await response.json();
-      } catch {
-        payload = null;
-      }
+      const payload = apiResult.data;
 
-      if (!response.ok || typeof payload?.response !== 'string') {
-        if (isAuthRecoveryStatus(response.status)) {
+      if (!apiResult.ok || typeof payload?.response !== 'string') {
+        if (apiResult.needsSignIn) {
           setNeedsSignIn(true);
         }
-        setError(mapChatApiError(response.status, payload?.error));
+        if (apiResult.errorCode === 'EMAIL_NOT_VERIFIED') {
+          setNeedsEmailVerification(true);
+        }
+        setError(
+          mapChatApiError(apiResult.status, apiResult.error, apiResult.errorCode)
+        );
         return;
       }
 
@@ -318,6 +310,13 @@ export default function Studio() {
                 className="inline-flex min-h-[34px] items-center rounded-lg bg-[#171717] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
               >
                 Sign in again
+              </Link>
+            ) : needsEmailVerification ? (
+              <Link
+                to="/verify-email"
+                className="inline-flex min-h-[34px] items-center rounded-lg bg-[#171717] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+              >
+                Verify email
               </Link>
             ) : undefined
           }

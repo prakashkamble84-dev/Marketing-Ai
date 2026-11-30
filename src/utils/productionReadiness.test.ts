@@ -198,15 +198,35 @@ test('workspace source files and built client assets contain no committed secret
     const bundleFiles = collectFiles(distAssetsDir).filter((f) =>
       f.endsWith('.js')
     );
+    const forbiddenBundlePatterns = [
+      /\bsb_secret_[A-Za-z0-9_-]+/,
+      /\bAIzaSy[0-9A-Za-z_-]{20,}/,
+    ];
+    const jwtGlobalPattern =
+      /\beyJhbGciOi[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
+
     for (const bundlePath of bundleFiles) {
       const bundleContent = fs.readFileSync(bundlePath, 'utf8');
-      for (const pattern of secretPatterns) {
+      for (const pattern of forbiddenBundlePatterns) {
         assert.equal(
           pattern.test(bundleContent),
           false,
           `Unexpected secret literal in client bundle: ${path.relative(ROOT_DIR, bundlePath)}`
         );
       }
+
+      const bundleJwts = bundleContent.match(jwtGlobalPattern) || [];
+      for (const jwt of bundleJwts) {
+        const payload = JSON.parse(
+          Buffer.from(jwt.split('.')[1], 'base64url').toString('utf8')
+        ) as { role?: unknown };
+        assert.equal(
+          payload.role,
+          'anon',
+          `Unexpected non-anon JWT role in client bundle: ${path.relative(ROOT_DIR, bundlePath)}`
+        );
+      }
+
       assert.equal(
         /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|VITE_GEMINI_API_KEY/.test(
           bundleContent

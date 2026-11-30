@@ -13,7 +13,7 @@ import {
   requireWorkspaceRole,
   resolveSupabaseServerConfig,
 } from './authMiddleware';
-import { isGeminiApiKeyFormatValid } from './serverConfig';
+import { ServerRuntimeMode, isGeminiApiKeyFormatValid } from './serverConfig';
 
 export {
   extractBearerToken,
@@ -344,6 +344,7 @@ export type ChatGenerator = (
 ) => Promise<string>;
 
 export interface ChatRouterDeps {
+  mode?: ServerRuntimeMode;
   supabaseConfig?: SupabaseServerConfigState;
   verifyToken?: TokenUserVerifier;
   resolveMembership?: WorkspaceMembershipResolver;
@@ -384,8 +385,11 @@ async function generateWithTimeout(
 export function createChatRouter(deps: ChatRouterDeps = {}): Router {
   const router = Router();
   const rateLimiter = deps.rateLimiter ?? createBoundedRateLimiter();
-  const allowDemoFallback =
-    deps.allowDemoFallback ?? process.env.NODE_ENV !== 'production';
+  const isExplicitProduction =
+    deps.mode === 'production' || process.env.NODE_ENV === 'production';
+  const allowDemoFallback = isExplicitProduction
+    ? false
+    : (deps.allowDemoFallback ?? true);
   const requestTimeoutMs = deps.requestTimeoutMs ?? CHAT_LIMITS.REQUEST_TIMEOUT_MS;
 
   const getSupabaseConfig = () =>
@@ -395,6 +399,12 @@ export function createChatRouter(deps: ChatRouterDeps = {}): Router {
 
   router.post(
     '/api/chat',
+    authenticateUser({
+      getSupabaseConfig,
+      verifyToken: deps.verifyToken,
+      allowDemoWhenUnconfigured: allowDemoFallback,
+    }),
+    requireVerifiedEmail,
     (req: Request, res: Response, next: NextFunction) => {
       jsonParser(req, res, (err: unknown) => {
         if (!err) {
@@ -412,12 +422,6 @@ export function createChatRouter(deps: ChatRouterDeps = {}): Router {
         res.status(400).json({ error: 'Invalid JSON request body.' });
       });
     },
-    authenticateUser({
-      getSupabaseConfig,
-      verifyToken: deps.verifyToken,
-      allowDemoWhenUnconfigured: allowDemoFallback,
-    }),
-    requireVerifiedEmail,
     requireActiveWorkspaceMember({
       getSupabaseConfig,
       resolveMembership: deps.resolveMembership,

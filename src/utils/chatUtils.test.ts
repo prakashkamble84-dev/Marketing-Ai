@@ -25,4 +25,25 @@ test('mapChatApiError returns safe user-friendly messages across HTTP error code
     mapChatApiError(500, 'Raw internal trace'),
     'Unable to generate a response right now. Please try again shortly.'
   );
+
+  assert.match(
+    mapChatApiError(403, undefined, 'EMAIL_NOT_VERIFIED'),
+    /verify your email/i
+  );
+  assert.match(
+    mapChatApiError(403, undefined, 'MEMBERSHIP_INACTIVE'),
+    /suspended or inactive/i
+  );
+  assert.match(
+    mapChatApiError(403, undefined, 'WORKSPACE_FORBIDDEN'),
+    /active access/i
+  );
+  assert.match(
+    mapChatApiError(403, undefined, 'WORKSPACE_REQUIRED'),
+    /workspace membership is required/i
+  );
+  assert.match(
+    mapChatApiError(403, undefined, 'INSUFFICIENT_ROLE'),
+    /role does not permit/i
+  );
 });

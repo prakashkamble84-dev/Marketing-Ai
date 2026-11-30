@@ -184,7 +184,7 @@ export function createSupabaseMembershipResolver(
       .from('workspace_members')
       .select('workspace_id, role, status')
       .eq('user_id', userId)
-      .order('created_at', { ascending: true });
+      .order('joined_at', { ascending: true });
 
     if (membersError) {
       return {
@@ -205,7 +205,10 @@ export function createSupabaseMembershipResolver(
     );
 
     if (requestedWorkspaceId) {
-      const target = rows.find((row) => row.workspace_id === requestedWorkspaceId);
+      const normalizedRequestedId = requestedWorkspaceId.trim().toLowerCase();
+      const target = rows.find(
+        (row) => row.workspace_id.toLowerCase() === normalizedRequestedId
+      );
       if (!target) {
         return {
           ok: false,
@@ -290,7 +293,7 @@ export function createSupabaseMembershipResolver(
 
 function extractCandidateWorkspaceId(
   req: Request
-): { ok: true; value: string | null } | { ok: false } {
+): { ok: true; value: string | null } | { ok: false; message: string } {
   const rawSources = [
     req.params?.workspaceId,
     req.query?.workspaceId,
@@ -299,20 +302,27 @@ function extractCandidateWorkspaceId(
       : undefined,
   ];
 
+  const resolvedIds = new Set<string>();
+
   for (const raw of rawSources) {
     if (raw === undefined || raw === null) continue;
     if (typeof raw !== 'string') {
-      return { ok: false };
+      return { ok: false, message: 'Invalid workspace identifier.' };
     }
     const trimmed = raw.trim();
     if (!trimmed) continue;
     if (!isValidUuid(trimmed)) {
-      return { ok: false };
+      return { ok: false, message: 'Invalid workspace identifier.' };
     }
-    return { ok: true, value: trimmed };
+    resolvedIds.add(trimmed.toLowerCase());
   }
 
-  return { ok: true, value: null };
+  if (resolvedIds.size > 1) {
+    return { ok: false, message: 'Conflicting workspace identifiers.' };
+  }
+
+  const [singleId] = Array.from(resolvedIds);
+  return { ok: true, value: singleId ?? null };
 }
 
 export interface AuthenticateUserOptions {
@@ -456,9 +466,9 @@ export function requireActiveWorkspaceMember(
     }
 
     const workspaceCandidate = extractCandidateWorkspaceId(req);
-    if (!workspaceCandidate.ok) {
+    if (workspaceCandidate.ok === false) {
       res.status(400).json({
-        error: 'Invalid workspace identifier.',
+        error: workspaceCandidate.message,
       });
       return;
     }

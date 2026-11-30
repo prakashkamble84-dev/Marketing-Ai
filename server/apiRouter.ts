@@ -31,9 +31,19 @@ export interface ApiRouterDeps {
 
 export function createApiRouter(deps: ApiRouterDeps): Router {
   const router = Router();
+  const allowDemoFallback =
+    deps.mode === 'production'
+      ? false
+      : (deps.allowDemoFallback ?? true);
 
   const getSupabaseConfig = () =>
     deps.supabaseConfig ?? resolveSupabaseServerConfig();
+
+  router.use('/api', (_req, res: Response, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
 
   // Public health check: exposes only status and server mode (zero secrets or config values).
   router.get('/api/health', (_req, res: Response) => {
@@ -117,13 +127,14 @@ export function createApiRouter(deps: ApiRouterDeps): Router {
   // Verified + active workspace content creation AI route (Owner, Admin, Editor).
   router.use(
     createChatRouter({
+      mode: deps.mode,
       supabaseConfig: deps.supabaseConfig,
       verifyToken: deps.verifyToken,
       resolveMembership: deps.resolveMembership,
       isGeminiConfigured: deps.isGeminiConfigured,
       generateReply: deps.generateReply,
       rateLimiter: deps.rateLimiter,
-      allowDemoFallback: deps.allowDemoFallback,
+      allowDemoFallback,
       requestTimeoutMs: deps.requestTimeoutMs,
     })
   );

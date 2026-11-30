@@ -10,7 +10,6 @@ export default function ProtectedRoute() {
     loading,
     isConfigured,
     authError,
-    isPasswordRecovery,
   } = useAuth();
   const location = useLocation();
 
@@ -19,7 +18,7 @@ export default function ProtectedRoute() {
     hasSession: Boolean(session),
     loading,
     allowDemo: isClientDemoModeAllowed(import.meta.env),
-    emailVerified: isPasswordRecovery ? true : isUserEmailVerified(user),
+    emailVerified: isUserEmailVerified(user),
   });
 
   if (decision === 'loading') {
