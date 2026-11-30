@@ -1,9 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mapChatApiError } from './chatUtils';
+import { isAuthRecoveryStatus, mapChatApiError } from './chatUtils';
 
 test('mapChatApiError returns safe user-friendly messages across HTTP error codes', () => {
+  assert.equal(isAuthRecoveryStatus(401), true);
+  assert.equal(isAuthRecoveryStatus(403), false);
+
   assert.match(mapChatApiError(401), /expired|unauthorized/i);
+  assert.match(mapChatApiError(403), /permission/i);
+  assert.equal(
+    mapChatApiError(403, 'Your workspace role does not permit this action.'),
+    'Your workspace role does not permit this action.'
+  );
   assert.match(mapChatApiError(429), /too many messages/i);
   assert.equal(
     mapChatApiError(400, 'Message cannot be empty.'),

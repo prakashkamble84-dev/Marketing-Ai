@@ -1,15 +1,25 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { evaluateRouteAccess } from '../../utils/authUtils';
+import { evaluateRouteAccess, isUserEmailVerified } from '../../utils/authUtils';
+import { isClientDemoModeAllowed } from '../../utils/envConfig';
 
 export default function ProtectedRoute() {
-  const { session, loading, isConfigured, authError } = useAuth();
+  const {
+    session,
+    user,
+    loading,
+    isConfigured,
+    authError,
+    isPasswordRecovery,
+  } = useAuth();
   const location = useLocation();
 
   const decision = evaluateRouteAccess({
     isConfigured,
     hasSession: Boolean(session),
     loading,
+    allowDemo: isClientDemoModeAllowed(import.meta.env),
+    emailVerified: isPasswordRecovery ? true : isUserEmailVerified(user),
   });
 
   if (decision === 'loading') {
@@ -31,6 +41,20 @@ export default function ProtectedRoute() {
         state={{
           from: redirectTarget,
           authError: authError || undefined,
+        }}
+      />
+    );
+  }
+
+  if (decision === 'redirect-verify-email') {
+    const redirectTarget = `${location.pathname}${location.search}`;
+    return (
+      <Navigate
+        to="/verify-email"
+        replace
+        state={{
+          email: user?.email || undefined,
+          from: redirectTarget,
         }}
       />
     );

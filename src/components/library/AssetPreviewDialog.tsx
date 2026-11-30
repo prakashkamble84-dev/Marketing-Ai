@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
-  X,
   Copy,
   Check,
   Edit2,
@@ -13,6 +12,15 @@ import {
   LayoutTemplate,
 } from 'lucide-react';
 import { AssetType, ContentAsset } from '../../types/contentAsset';
+import {
+  Badge,
+  Button,
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  ErrorBanner,
+  Panel,
+} from '../ui';
 
 interface AssetPreviewDialogProps {
   asset: ContentAsset;
@@ -49,16 +57,6 @@ export default function AssetPreviewDialog({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !deleting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, deleting]);
 
   const copyableText = (asset.content || asset.description || '').trim();
   const TypeIcon = getAssetTypeIcon(asset.type);
@@ -117,160 +115,149 @@ export default function AssetPreviewDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={() => !deleting && onClose()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="asset-preview-dialog-title"
+    <Dialog
+      onClose={onClose}
+      busy={deleting}
+      titleId="asset-preview-dialog-title"
+      maxWidthClass="max-w-2xl"
     >
-      <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="asset-preview-dialog-title" className="text-xl font-bold text-slate-900">
-                {asset.title}
-              </h2>
-              {asset.isDemo && (
-                <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 border border-amber-200">
-                  Demo sample
-                </span>
-              )}
-            </div>
-            {asset.description && (
-              <p className="mt-1 text-sm text-slate-600">{asset.description}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={deleting}
-            aria-label="Close preview"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
-          >
-            <X size={20} />
-          </button>
+      <DialogHeader
+        titleId="asset-preview-dialog-title"
+        title={asset.title}
+        description={asset.description || undefined}
+        onClose={onClose}
+        closeLabel="Close preview"
+        busy={deleting}
+        badge={
+          asset.isDemo ? <Badge variant="warning">Demo sample</Badge> : undefined
+        }
+      />
+
+      <Panel className="mb-4 flex h-52 flex-col items-center justify-center p-6 text-center">
+        <div className="mb-3 flex size-12 items-center justify-center rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] text-[var(--ms-gold-text)] shadow-[var(--ms-shadow-subtle)]">
+          <TypeIcon size={22} aria-hidden="true" />
         </div>
+        <p className="text-sm font-medium text-[var(--ms-text)]">
+          {asset.type} preview
+        </p>
+        <p className="mt-1 text-xs text-[var(--ms-text-muted)]">
+          {asset.type === 'Videos'
+            ? 'Video concept & script preview (no media stream attached)'
+            : 'Creative brief & copy preview'}
+        </p>
+      </Panel>
 
-        <div className="mb-4 flex h-56 flex-col items-center justify-center rounded-xl border border-slate-200 bg-[#F8F7F4] p-6 text-center">
-          <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-white text-[#C7A15A] shadow-sm border border-slate-200">
-            <TypeIcon size={24} />
-          </div>
-          <p className="text-sm font-medium text-slate-800">{asset.type} preview</p>
-          <p className="mt-1 text-xs text-slate-500">
-            {asset.type === 'Videos'
-              ? 'Video concept & script preview (no media stream attached)'
-              : 'Creative brief & copy preview'}
-          </p>
+      <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface-subtle)] p-4 text-sm sm:grid-cols-4">
+        <div>
+          <span className="block text-xs text-[var(--ms-text-muted)]">Type</span>
+          <span className="font-medium text-[var(--ms-text)]">{asset.type}</span>
         </div>
-
-        <div className="mb-4 grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-4">
-          <div>
-            <span className="block text-xs text-slate-500">Type</span>
-            <span className="font-medium text-slate-900">{asset.type}</span>
-          </div>
-          <div>
-            <span className="block text-xs text-slate-500">Status</span>
-            <span className="font-medium text-slate-900">{asset.status}</span>
-          </div>
-          <div>
-            <span className="block text-xs text-slate-500">Platform</span>
-            <span className="font-medium text-slate-900">{asset.platform || 'General'}</span>
-          </div>
-          <div>
-            <span className="block text-xs text-slate-500">Last modified</span>
-            <span className="font-medium text-slate-900">{asset.date || '—'}</span>
-          </div>
+        <div>
+          <span className="block text-xs text-[var(--ms-text-muted)]">Status</span>
+          <span className="font-medium text-[var(--ms-text)]">{asset.status}</span>
         </div>
-
-        {asset.content && (
-          <div className="mb-5 rounded-xl border border-slate-200 bg-white p-4">
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Creative Copy / Brief
-            </h3>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
-              {asset.content}
-            </p>
-          </div>
-        )}
-
-        {(copyError || deleteError) && (
-          <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">
-            {copyError || deleteError}
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-          <button
-            type="button"
-            onClick={handleCopy}
-            disabled={!copyableText}
-            className="flex items-center gap-2 rounded-lg bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {copied ? <Check size={16} className="text-emerald-600" /> : <Copy size={16} />}
-            {copied ? 'Copied' : 'Copy content'}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={!copyableText}
-            className="flex items-center gap-2 rounded-lg bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download size={16} />
-            Download .txt
-          </button>
-
-          {canEdit && (
-            <button
-              type="button"
-              onClick={() => onEdit(asset)}
-              className="flex items-center gap-2 rounded-lg bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
-            >
-              <Edit2 size={16} />
-              Edit
-            </button>
-          )}
-
-          {canEdit && (
-            <div className="ml-auto flex items-center gap-2">
-              {confirmingDelete ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmingDelete(false)}
-                    disabled={deleting}
-                    className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    className="flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-50"
-                  >
-                    <Trash2 size={16} />
-                    {deleting ? 'Deleting...' : 'Confirm delete'}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmingDelete(true)}
-                  className="flex items-center gap-2 rounded-lg bg-rose-50 px-3.5 py-2 text-sm font-medium text-rose-700 hover:bg-rose-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                >
-                  <Trash2 size={16} />
-                  Delete
-                </button>
-              )}
-            </div>
-          )}
+        <div>
+          <span className="block text-xs text-[var(--ms-text-muted)]">Platform</span>
+          <span className="font-medium text-[var(--ms-text)]">
+            {asset.platform || 'General'}
+          </span>
+        </div>
+        <div>
+          <span className="block text-xs text-[var(--ms-text-muted)]">Last modified</span>
+          <span className="ms-tabular font-medium text-[var(--ms-text)]">
+            {asset.date || '—'}
+          </span>
         </div>
       </div>
-    </div>
+
+      {asset.content && (
+        <div className="mb-5 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] p-4">
+          <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--ms-text-muted)]">
+            Creative Copy / Brief
+          </h3>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--ms-text-secondary)]">
+            {asset.content}
+          </p>
+        </div>
+      )}
+
+      {(copyError || deleteError) && (
+        <ErrorBanner message={copyError || deleteError} className="mb-4" />
+      )}
+
+      <DialogFooter className="justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleCopy}
+            disabled={!copyableText}
+          >
+            {copied ? (
+              <Check size={15} className="text-[var(--ms-success-text)]" aria-hidden="true" />
+            ) : (
+              <Copy size={15} aria-hidden="true" />
+            )}
+            {copied ? 'Copied' : 'Copy content'}
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={handleDownload}
+            disabled={!copyableText}
+          >
+            <Download size={15} aria-hidden="true" />
+            Download .txt
+          </Button>
+
+          {canEdit && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onEdit(asset)}
+            >
+              <Edit2 size={15} aria-hidden="true" />
+              Edit
+            </Button>
+          )}
+        </div>
+
+        {canEdit && (
+          <div className="flex items-center gap-2">
+            {confirmingDelete ? (
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setConfirmingDelete(false)}
+                  disabled={deleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                  {deleting ? 'Deleting...' : 'Confirm delete'}
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setConfirmingDelete(true)}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                Delete
+              </Button>
+            )}
+          </div>
+        )}
+      </DialogFooter>
+    </Dialog>
   );
 }

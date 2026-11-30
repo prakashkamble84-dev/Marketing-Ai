@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/layout/Layout';
 import Overview from './components/dashboard/Overview';
 import Studio from './components/studio/Studio';
@@ -18,6 +18,9 @@ import ForgotPassword from './components/auth/ForgotPassword';
 import ResetPassword from './components/auth/ResetPassword';
 import Onboarding from './components/auth/Onboarding';
 import ProtectedRoute from './components/auth/ProtectedRoute';
+import PublicLandingPage from './components/landing/PublicLandingPage';
+import PrivacyPolicyPage from './components/legal/PrivacyPolicyPage';
+import TermsOfServicePage from './components/legal/TermsOfServicePage';
 import { AuthProvider } from './context/AuthContext';
 import { BrandProvider } from './context/BrandContext';
 
@@ -27,16 +30,19 @@ export default function App() {
       <BrandProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/" element={<PublicLandingPage />} />
+            <Route path="/login" element={<SignIn />} />
             <Route path="/signin" element={<SignIn />} />
             <Route path="/signup" element={<SignUp />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsOfServicePage />} />
 
-            <Route path="/" element={<ProtectedRoute />}>
+            <Route element={<ProtectedRoute />}>
               <Route path="onboarding" element={<Onboarding />} />
               <Route element={<Layout />}>
-                <Route index element={<Navigate to="/overview" replace />} />
                 <Route path="overview" element={<Overview />} />
                 <Route path="studio" element={<Studio />} />
                 <Route path="assets" element={<ContentLibrary />} />

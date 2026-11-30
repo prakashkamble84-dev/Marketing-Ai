@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertCircle,
   Bell,
   Calendar,
   Check,
@@ -31,6 +30,7 @@ import {
   formatRelativeNotificationTime,
   getNotificationTargetRoute,
 } from '../../utils/notificationUtils';
+import { Badge, EmptyState, ErrorBanner, IconButton, LoadingState } from '../ui';
 
 const FOCUS_REVALIDATE_COOLDOWN_MS = 5000;
 
@@ -59,7 +59,9 @@ export default function NotificationsPopover() {
     isDemoMode ? DEMO_NOTIFICATIONS : []
   );
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
-  const [loading, setLoading] = useState<boolean>(dataMode === 'loading' || dataMode === 'live');
+  const [loading, setLoading] = useState<boolean>(
+    dataMode === 'loading' || dataMode === 'live'
+  );
   const [error, setError] = useState('');
   const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
@@ -122,7 +124,6 @@ export default function NotificationsPopover() {
     loadNotifications();
   }, [loadNotifications]);
 
-  // Debounced Real-time subscription when configured + cooldown-gated window focus revalidation
   useEffect(() => {
     if (!isLiveAuthenticated || !user) return;
 
@@ -144,7 +145,6 @@ export default function NotificationsPopover() {
     };
   }, [isLiveAuthenticated, user, loadNotifications]);
 
-  // Close on Escape or outside click
   useEffect(() => {
     if (!isOpen) return;
 
@@ -292,13 +292,13 @@ export default function NotificationsPopover() {
             ? `Notifications (${unreadCount} unread)`
             : 'Notifications'
         }
-        className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
+        className="relative flex size-10 items-center justify-center rounded-lg text-[var(--ms-text-secondary)] transition-colors hover:bg-[var(--ms-surface-subtle)] hover:text-[var(--ms-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
       >
-        <Bell className="size-5" />
+        <Bell className="size-5" aria-hidden="true" />
         {unreadCount > 0 && (
           <span
             data-testid="notifications-unread-badge"
-            className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#C7A15A] px-1 text-[10px] font-bold text-[#171717]"
+            className="ms-tabular absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#C7A15A] px-1 text-[10px] font-bold text-[#171717]"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>
@@ -309,89 +309,77 @@ export default function NotificationsPopover() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="fixed right-4 top-16 z-50 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-96"
+          className="fixed right-4 top-16 z-50 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-surface)] shadow-[var(--ms-shadow-popover)] sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-96"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-[var(--ms-border)] px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-slate-900">Notifications</h2>
-              <span
-                className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${
-                  isDemoMode
-                    ? 'border-amber-200 bg-amber-50 text-amber-800'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                }`}
-              >
+              <h2 className="font-display text-sm font-bold text-[var(--ms-text)]">
+                Notifications
+              </h2>
+              <Badge variant={isDemoMode ? 'warning' : 'success'}>
                 {isDemoMode ? 'Demo' : 'Supabase'}
-              </span>
+              </Badge>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               {unreadCount > 0 && (
                 <button
                   type="button"
                   disabled={markingAll}
                   onClick={handleMarkAllRead}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[#C7A15A] hover:bg-[#C7A15A]/10 disabled:opacity-50"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-[var(--ms-purple-text)] transition-colors hover:bg-[var(--ms-lavender-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] disabled:opacity-50"
                 >
-                  <CheckCheck size={13} />
+                  <CheckCheck size={13} aria-hidden="true" />
                   {markingAll ? 'Updating...' : 'Mark all read'}
                 </button>
               )}
-              <button
-                type="button"
+              <IconButton
+                size="sm"
                 onClick={loadNotifications}
                 disabled={loading}
                 aria-label="Refresh notifications"
-                className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
               >
-                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-              </button>
+                <RefreshCw
+                  size={14}
+                  className={loading ? 'animate-spin' : ''}
+                  aria-hidden="true"
+                />
+              </IconButton>
             </div>
           </div>
 
           {/* Error banner */}
           {error && (
-            <div
-              className="flex items-center justify-between gap-2 border-b border-rose-100 bg-rose-50 px-4 py-2.5 text-xs text-rose-800"
-              role="alert"
-            >
-              <div className="flex min-w-0 items-center gap-1.5">
-                <AlertCircle size={14} className="shrink-0" />
-                <span className="truncate">{error}</span>
-              </div>
-              <button
-                type="button"
-                onClick={loadNotifications}
-                className="shrink-0 font-semibold underline"
-              >
-                Retry
-              </button>
+            <div className="border-b border-[var(--ms-border)] p-3">
+              <ErrorBanner
+                message={error}
+                onRetry={loadNotifications}
+                className="py-2 text-xs"
+              />
             </div>
           )}
 
           {/* Body */}
-          <div className="max-h-96 divide-y divide-slate-100 overflow-y-auto">
+          <div className="max-h-96 divide-y divide-[var(--ms-border)] overflow-y-auto">
             {loading && notifications.length === 0 ? (
-              <div className="space-y-3 p-4">
-                {Array.from({ length: 3 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="h-14 animate-pulse rounded-lg bg-slate-50"
-                  />
-                ))}
+              <div className="p-4">
+                <LoadingState rows={3} label="Loading notifications" />
               </div>
             ) : notifications.length === 0 ? (
-              <div className="px-6 py-10 text-center">
-                <Bell size={28} className="mx-auto mb-2 text-slate-300" />
-                <p className="text-sm font-semibold text-slate-800">
-                  {error ? 'Unable to load notifications' : "You're all caught up"}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {isDemoMode
-                    ? 'Demo mode sample notifications were cleared for this session.'
-                    : 'Workspace invitations, team updates, campaign changes, and scheduled content alerts appear here.'}
-                </p>
+              <div className="p-4">
+                <EmptyState
+                  icon={Bell}
+                  title={
+                    error ? 'Unable to load notifications' : "You're all caught up"
+                  }
+                  description={
+                    isDemoMode
+                      ? 'Demo mode sample notifications were cleared for this session.'
+                      : 'Workspace invitations, team updates, campaign changes, and scheduled content alerts appear here.'
+                  }
+                  className="border-0 py-8"
+                />
               </div>
             ) : (
               notifications.map((item) => {
@@ -402,42 +390,44 @@ export default function NotificationsPopover() {
                   <div
                     key={item.id}
                     className={`flex gap-3 px-4 py-3 transition-colors ${
-                      item.isRead ? 'bg-white' : 'bg-[#F8F7F4]'
+                      item.isRead
+                        ? 'bg-[var(--ms-surface)]'
+                        : 'bg-[var(--ms-canvas)]'
                     }`}
                   >
                     <div
                       className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg ${
                         item.isRead
-                          ? 'bg-slate-100 text-slate-500'
+                          ? 'bg-[var(--ms-surface-subtle)] text-[var(--ms-text-muted)]'
                           : 'bg-[#171717] text-[#C7A15A]'
                       }`}
                     >
-                      <Icon size={15} />
+                      <Icon size={15} aria-hidden="true" />
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <button
                         type="button"
                         onClick={() => handleOpenTarget(item)}
-                        className="w-full text-left focus:outline-none"
+                        className="w-full rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="text-xs font-semibold text-slate-900">
+                          <span className="text-xs font-semibold text-[var(--ms-text)]">
                             {item.title}
                           </span>
                           {!item.isRead && (
                             <span
                               aria-label="Unread"
-                              className="mt-1 size-2 shrink-0 rounded-full bg-[#C7A15A]"
+                              className="mt-1 size-2 shrink-0 rounded-full bg-[#7655C9]"
                             />
                           )}
                         </div>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+                        <p className="mt-0.5 line-clamp-2 text-xs text-[var(--ms-text-secondary)]">
                           {item.message}
                         </p>
                       </button>
 
-                      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--ms-text-muted)]">
                         <span>{formatRelativeNotificationTime(item.createdAt)}</span>
                         <div className="flex items-center gap-2">
                           {!item.isRead && (
@@ -446,9 +436,9 @@ export default function NotificationsPopover() {
                               disabled={isBusy}
                               onClick={() => handleMarkRead(item)}
                               aria-label={`Mark "${item.title}" as read`}
-                              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+                              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-[var(--ms-text-secondary)] hover:bg-[var(--ms-surface-subtle)] hover:text-[var(--ms-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] disabled:opacity-50"
                             >
-                              <Check size={12} />
+                              <Check size={12} aria-hidden="true" />
                               Mark read
                             </button>
                           )}
@@ -457,9 +447,9 @@ export default function NotificationsPopover() {
                             disabled={isBusy}
                             onClick={() => handleDelete(item)}
                             aria-label={`Delete "${item.title}"`}
-                            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-[var(--ms-text-muted)] hover:bg-[var(--ms-danger-surface)] hover:text-[var(--ms-danger-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] disabled:opacity-50"
                           >
-                            <Trash2 size={12} />
+                            <Trash2 size={12} aria-hidden="true" />
                             Delete
                           </button>
                         </div>
@@ -472,7 +462,7 @@ export default function NotificationsPopover() {
           </div>
 
           {/* Footer */}
-          <div className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-[11px] text-slate-500">
+          <div className="border-t border-[var(--ms-border)] bg-[var(--ms-surface-subtle)] px-4 py-2 text-[11px] text-[var(--ms-text-muted)]">
             In-app workspace notifications only. Email and push delivery require separate provider configuration.
           </div>
         </div>

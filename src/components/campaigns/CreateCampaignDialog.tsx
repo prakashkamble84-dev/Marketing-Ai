@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { useState } from 'react';
 import {
   CAMPAIGN_CHANNELS,
   CAMPAIGN_OBJECTIVES,
@@ -10,6 +9,18 @@ import {
   CampaignStatus,
 } from '../../types/campaign';
 import { validateCampaignInput } from '../../utils/campaignUtils';
+import {
+  Button,
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  ErrorBanner,
+  FieldError,
+  FieldLabel,
+  Input,
+  Select,
+  Textarea,
+} from '../ui';
 
 interface CreateCampaignDialogProps {
   campaign?: Campaign | null;
@@ -50,16 +61,6 @@ export default function CreateCampaignDialog({
   }>({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, submitting]);
 
   const toggleChannel = (channel: string) => {
     setChannels((prev) =>
@@ -112,121 +113,75 @@ export default function CreateCampaignDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={() => !submitting && onClose()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="campaign-dialog-title"
-    >
-      <form
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={handleSubmit}
-      >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2 id="campaign-dialog-title" className="text-xl font-bold text-slate-900">
-              {isEditing ? 'Edit Campaign' : 'Create Campaign'}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {isDemoMode
-                ? 'Demo mode: changes remain in your local browser session.'
-                : 'Saved securely to your workspace in Supabase.'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
-          >
-            <X size={20} />
-          </button>
-        </div>
+    <Dialog onClose={onClose} busy={submitting} titleId="campaign-dialog-title">
+      <form onSubmit={handleSubmit}>
+        <DialogHeader
+          titleId="campaign-dialog-title"
+          title={isEditing ? 'Edit Campaign' : 'Create Campaign'}
+          description={
+            isDemoMode
+              ? 'Demo mode: changes remain in your local browser session.'
+              : 'Saved securely to your workspace in Supabase.'
+          }
+          onClose={onClose}
+          busy={submitting}
+        />
 
-        {submitError && (
-          <div
-            className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
-            role="alert"
-          >
-            {submitError}
-          </div>
-        )}
+        {submitError && <ErrorBanner message={submitError} className="mb-4" />}
 
         <div className="space-y-4">
           <div>
-            <label
-              htmlFor="campaign-name"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              Campaign name <span className="text-rose-600">*</span>
-            </label>
-            <input
+            <FieldLabel htmlFor="campaign-name" required>
+              Campaign name
+            </FieldLabel>
+            <Input
               id="campaign-name"
               type="text"
+              hasError={Boolean(errors.name)}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
                 if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
               }}
               placeholder="e.g., Autumn Product Launch"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
             />
-            {errors.name && (
-              <p className="mt-1 text-xs text-rose-600" role="alert">
-                {errors.name}
-              </p>
-            )}
+            {errors.name && <FieldError>{errors.name}</FieldError>}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="campaign-objective"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Objective
-              </label>
-              <select
+              <FieldLabel htmlFor="campaign-objective">Objective</FieldLabel>
+              <Select
                 id="campaign-objective"
                 value={objective}
                 onChange={(e) => setObjective(e.target.value as CampaignObjective)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
               >
                 {CAMPAIGN_OBJECTIVES.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
-              <label
-                htmlFor="campaign-status"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Status
-              </label>
-              <select
+              <FieldLabel htmlFor="campaign-status">Status</FieldLabel>
+              <Select
                 id="campaign-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as CampaignStatus)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
               >
                 {CAMPAIGN_STATUSES.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
           <div>
-            <span className="mb-1.5 block text-sm font-medium text-slate-700">
+            <span className="mb-1.5 block text-sm font-medium text-[var(--ms-text)]">
               Channels
             </span>
             <div className="flex flex-wrap gap-2">
@@ -238,10 +193,10 @@ export default function CreateCampaignDialog({
                     type="button"
                     onClick={() => toggleChannel(channel)}
                     aria-pressed={selected}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A] ${
+                    className={`min-h-[34px] rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] ${
                       selected
-                        ? 'border-[#C7A15A] bg-[#C7A15A]/15 text-slate-900'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        ? 'border-[#7655C9] bg-[var(--ms-lavender-soft)] text-[var(--ms-purple-text)]'
+                        : 'border-[var(--ms-border)] bg-[var(--ms-surface)] text-[var(--ms-text-secondary)] hover:bg-[var(--ms-surface-subtle)]'
                     }`}
                   >
                     {channel}
@@ -253,116 +208,80 @@ export default function CreateCampaignDialog({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="campaign-start"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Start date
-              </label>
-              <input
+              <FieldLabel htmlFor="campaign-start">Start date</FieldLabel>
+              <Input
                 id="campaign-start"
                 type="date"
+                hasError={Boolean(errors.dates)}
                 value={startDate}
                 onChange={(e) => {
                   setStartDate(e.target.value);
                   if (errors.dates) setErrors((prev) => ({ ...prev, dates: undefined }));
                 }}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
               />
             </div>
 
             <div>
-              <label
-                htmlFor="campaign-end"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                End date
-              </label>
-              <input
+              <FieldLabel htmlFor="campaign-end">End date</FieldLabel>
+              <Input
                 id="campaign-end"
                 type="date"
+                hasError={Boolean(errors.dates)}
                 value={endDate}
                 onChange={(e) => {
                   setEndDate(e.target.value);
                   if (errors.dates) setErrors((prev) => ({ ...prev, dates: undefined }));
                 }}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
               />
             </div>
           </div>
-          {errors.dates && (
-            <p className="text-xs text-rose-600" role="alert">
-              {errors.dates}
-            </p>
-          )}
+          {errors.dates && <FieldError>{errors.dates}</FieldError>}
 
           <div>
-            <label
-              htmlFor="campaign-budget"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
+            <FieldLabel htmlFor="campaign-budget">
               Planned budget (USD, optional)
-            </label>
-            <input
+            </FieldLabel>
+            <Input
               id="campaign-budget"
               type="number"
               min="0"
               step="0.01"
+              hasError={Boolean(errors.budget)}
               value={budgetText}
               onChange={(e) => {
                 setBudgetText(e.target.value);
                 if (errors.budget) setErrors((prev) => ({ ...prev, budget: undefined }));
               }}
               placeholder="e.g., 1500"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
             />
-            {errors.budget && (
-              <p className="mt-1 text-xs text-rose-600" role="alert">
-                {errors.budget}
-              </p>
-            )}
+            {errors.budget && <FieldError>{errors.budget}</FieldError>}
           </div>
 
           <div>
-            <label
-              htmlFor="campaign-description"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              Description
-            </label>
-            <textarea
+            <FieldLabel htmlFor="campaign-description">Description</FieldLabel>
+            <Textarea
               id="campaign-description"
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Key deliverables, creative direction, or audience notes..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
             />
           </div>
         </div>
 
-        <div className="mt-6 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A] disabled:opacity-50"
-          >
+        <DialogFooter>
+          <Button variant="secondary" onClick={onClose} disabled={submitting}>
             Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-[#171717] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A] disabled:opacity-50"
-          >
+          </Button>
+          <Button type="submit" variant="primary" disabled={submitting}>
             {submitting
               ? 'Saving...'
               : isEditing
               ? 'Save changes'
               : 'Create campaign'}
-          </button>
-        </div>
+          </Button>
+        </DialogFooter>
       </form>
-    </div>
+    </Dialog>
   );
 }

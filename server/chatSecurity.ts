@@ -1,5 +1,25 @@
-import { createClient } from '@supabase/supabase-js';
-import express, { Request, Response, NextFunction, Router } from 'express';
+import express, { NextFunction, Request, Response, Router } from 'express';
+import {
+  AuthExpressRequest,
+  SupabaseServerConfigState,
+  TokenUserVerifier,
+  WorkspaceMembershipResolver,
+  authenticateUser,
+  createSupabaseUserVerifier,
+  extractBearerToken,
+  isValidUuid,
+  requireActiveWorkspaceMember,
+  requireVerifiedEmail,
+  requireWorkspaceRole,
+  resolveSupabaseServerConfig,
+} from './authMiddleware';
+import { isGeminiApiKeyFormatValid } from './serverConfig';
+
+export {
+  extractBearerToken,
+  resolveSupabaseServerConfig,
+  type SupabaseServerConfigState,
+};
 
 export const CHAT_LIMITS = {
   MAX_MESSAGE_LENGTH: 2000,
@@ -9,6 +29,7 @@ export const CHAT_LIMITS = {
   RATE_LIMIT_WINDOW_MS: 60_000,
   RATE_LIMIT_MAX_REQUESTS: 15,
   RATE_LIMIT_MAX_ENTRIES: 5000,
+  REQUEST_TIMEOUT_MS: 25_000,
 } as const;
 
 export interface SanitizedChatTurn {
@@ -19,46 +40,14 @@ export interface SanitizedChatTurn {
 export interface ValidatedChatPayload {
   message: string;
   history: SanitizedChatTurn[];
+  workspaceId?: string;
 }
 
-export type SupabaseServerConfigState =
-  | { status: 'configured'; url: string; anonKey: string }
-  | { status: 'unconfigured' }
-  | { status: 'misconfigured'; reason: string };
-
-export function resolveSupabaseServerConfig(
-  env: Record<string, string | undefined> = process.env
-): SupabaseServerConfigState {
-  const url = (env.SUPABASE_URL || env.VITE_SUPABASE_URL || '').trim();
-  const anonKey = (env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || '').trim();
-
-  if (!url && !anonKey) {
-    return { status: 'unconfigured' };
+export class ChatUpstreamTimeoutError extends Error {
+  constructor(message = 'AI service timed out. Please try again.') {
+    super(message);
+    this.name = 'ChatUpstreamTimeoutError';
   }
-
-  if (!url || !anonKey || !/^https?:\/\//i.test(url)) {
-    return {
-      status: 'misconfigured',
-      reason: 'Supabase authentication configuration is incomplete.',
-    };
-  }
-
-  return { status: 'configured', url, anonKey };
-}
-
-export function extractBearerToken(
-  authorizationHeader: string | string[] | undefined
-): string | null {
-  if (typeof authorizationHeader !== 'string') return null;
-  const trimmed = authorizationHeader.trim();
-  if (!trimmed) return null;
-
-  const match = /^Bearer\s+([^\s]+)$/i.exec(trimmed);
-  if (!match) return null;
-
-  const token = match[1].trim();
-  if (!token || token.length > 8192) return null;
-  return token;
 }
 
 export function validateChatPayload(
@@ -75,6 +64,40 @@ export function validateChatPayload(
   }
 
   const record = body as Record<string, unknown>;
+
+  if (
+    record.apiKey !== undefined ||
+    record.geminiApiKey !== undefined ||
+    record.gemini_api_key !== undefined
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'Client-supplied API credentials are not permitted.',
+    };
+  }
+
+  let validatedWorkspaceId: string | undefined;
+  if (record.workspaceId !== undefined && record.workspaceId !== null) {
+    if (typeof record.workspaceId !== 'string') {
+      return {
+        ok: false,
+        status: 400,
+        error: 'Invalid workspace identifier.',
+      };
+    }
+    const trimmedWorkspaceId = record.workspaceId.trim();
+    if (trimmedWorkspaceId) {
+      if (!isValidUuid(trimmedWorkspaceId)) {
+        return {
+          ok: false,
+          status: 400,
+          error: 'Invalid workspace identifier.',
+        };
+      }
+      validatedWorkspaceId = trimmedWorkspaceId;
+    }
+  }
 
   if (typeof record.message !== 'string') {
     return {
@@ -216,6 +239,7 @@ export function validateChatPayload(
     data: {
       message: trimmedMessage,
       history: sanitizedHistory,
+      ...(validatedWorkspaceId ? { workspaceId: validatedWorkspaceId } : {}),
     },
   };
 }
@@ -266,7 +290,6 @@ export function createBoundedRateLimiter(options?: {
         }
 
         existing.count += 1;
-        // Refresh insertion order for LRU eviction behavior
         buckets.delete(key);
         buckets.set(key, existing);
 
@@ -308,44 +331,65 @@ export function createBoundedRateLimiter(options?: {
   };
 }
 
-export type TokenVerifier = (token: string) => Promise<{ userId: string } | null>;
-
 export function createSupabaseTokenVerifier(
   url: string,
   anonKey: string
-): TokenVerifier {
-  const client = createClient(url, anonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-    },
-  });
-
-  return async (token: string) => {
-    const { data, error } = await client.auth.getUser(token);
-    if (error || !data?.user?.id) {
-      return null;
-    }
-    return { userId: data.user.id };
-  };
+): TokenUserVerifier {
+  return createSupabaseUserVerifier(url, anonKey);
 }
 
 export type ChatGenerator = (
-  contents: SanitizedChatTurn[]
+  contents: SanitizedChatTurn[],
+  signal?: AbortSignal
 ) => Promise<string>;
 
 export interface ChatRouterDeps {
   supabaseConfig?: SupabaseServerConfigState;
-  verifyToken?: TokenVerifier;
+  verifyToken?: TokenUserVerifier;
+  resolveMembership?: WorkspaceMembershipResolver;
   isGeminiConfigured?: () => boolean;
   generateReply?: ChatGenerator;
   rateLimiter?: RateLimiter;
+  allowDemoFallback?: boolean;
+  requestTimeoutMs?: number;
+}
+
+async function generateWithTimeout(
+  generateReply: ChatGenerator,
+  contents: SanitizedChatTurn[],
+  timeoutMs: number
+): Promise<string> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new ChatUpstreamTimeoutError());
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([
+      generateReply(contents, controller.signal),
+      timeoutPromise,
+    ]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
 }
 
 export function createChatRouter(deps: ChatRouterDeps = {}): Router {
   const router = Router();
   const rateLimiter = deps.rateLimiter ?? createBoundedRateLimiter();
+  const allowDemoFallback =
+    deps.allowDemoFallback ?? process.env.NODE_ENV !== 'production';
+  const requestTimeoutMs = deps.requestTimeoutMs ?? CHAT_LIMITS.REQUEST_TIMEOUT_MS;
+
+  const getSupabaseConfig = () =>
+    deps.supabaseConfig ?? resolveSupabaseServerConfig();
 
   const jsonParser = express.json({ limit: '32kb' });
 
@@ -368,58 +412,32 @@ export function createChatRouter(deps: ChatRouterDeps = {}): Router {
         res.status(400).json({ error: 'Invalid JSON request body.' });
       });
     },
-    async (req: Request, res: Response) => {
+    authenticateUser({
+      getSupabaseConfig,
+      verifyToken: deps.verifyToken,
+      allowDemoWhenUnconfigured: allowDemoFallback,
+    }),
+    requireVerifiedEmail,
+    requireActiveWorkspaceMember({
+      getSupabaseConfig,
+      resolveMembership: deps.resolveMembership,
+    }),
+    requireWorkspaceRole(['Owner', 'Admin', 'Editor']),
+    async (req: AuthExpressRequest, res: Response) => {
       try {
-        const supabaseConfig =
-          deps.supabaseConfig ?? resolveSupabaseServerConfig();
+        const auth = req.auth;
+        const workspaceAuth = req.workspaceAuth;
 
-        if (supabaseConfig.status === 'misconfigured') {
-          res.status(503).json({
-            error: 'Authentication service is not configured properly.',
+        if (!auth || !workspaceAuth) {
+          res.status(401).json({
+            error: 'Authentication required. Please sign in and try again.',
           });
           return;
         }
 
-        let rateLimitKey: string;
-
-        if (supabaseConfig.status === 'configured') {
-          const token = extractBearerToken(req.headers.authorization);
-          if (!token) {
-            res.status(401).json({
-              error: 'Authentication required. Please sign in and try again.',
-            });
-            return;
-          }
-
-          const verifier =
-            deps.verifyToken ??
-            createSupabaseTokenVerifier(
-              supabaseConfig.url,
-              supabaseConfig.anonKey
-            );
-
-          let verifiedUser: { userId: string } | null = null;
-          try {
-            verifiedUser = await verifier(token);
-          } catch {
-            res.status(401).json({
-              error: 'Invalid or expired authentication session.',
-            });
-            return;
-          }
-
-          if (!verifiedUser) {
-            res.status(401).json({
-              error: 'Invalid or expired authentication session.',
-            });
-            return;
-          }
-
-          rateLimitKey = `user:${verifiedUser.userId}`;
-        } else {
-          const clientIp = req.ip || req.socket?.remoteAddress || 'demo-client';
-          rateLimitKey = `demo:${clientIp}`;
-        }
+        const rateLimitKey = auth.isDemo
+          ? `demo:${req.ip || req.socket?.remoteAddress || 'demo-client'}`
+          : `user:${auth.userId}`;
 
         const rateStatus = rateLimiter.check(rateLimitKey);
         if (!rateStatus.allowed) {
@@ -438,7 +456,7 @@ export function createChatRouter(deps: ChatRouterDeps = {}): Router {
 
         const geminiReady = deps.isGeminiConfigured
           ? deps.isGeminiConfigured()
-          : Boolean(process.env.GEMINI_API_KEY?.trim());
+          : isGeminiApiKeyFormatValid(process.env.GEMINI_API_KEY || '');
 
         if (!geminiReady || !deps.generateReply) {
           res.status(503).json({
@@ -452,7 +470,14 @@ export function createChatRouter(deps: ChatRouterDeps = {}): Router {
           { role: 'user', parts: [{ text: validation.data.message }] },
         ];
 
-        const replyText = (await deps.generateReply(contents)).trim();
+        const replyText = (
+          await generateWithTimeout(
+            deps.generateReply,
+            contents,
+            requestTimeoutMs
+          )
+        ).trim();
+
         if (!replyText) {
           res.status(502).json({
             error: 'AI assistant returned an empty response. Please try again.',
@@ -468,6 +493,16 @@ export function createChatRouter(deps: ChatRouterDeps = {}): Router {
           ],
         });
       } catch (err) {
+        if (
+          err instanceof ChatUpstreamTimeoutError ||
+          (err instanceof Error && err.name === 'AbortError')
+        ) {
+          res.status(503).json({
+            error: 'AI assistant request timed out. Please try again shortly.',
+          });
+          return;
+        }
+
         const safeCode =
           err instanceof Error ? err.name : 'ChatHandlerError';
         console.error(`Chat endpoint error [${safeCode}]`);

@@ -1,36 +1,51 @@
-import { useState } from 'react';
-import { CheckCircle2, AlertCircle, PlayCircle } from 'lucide-react';
+import { Button, Card, StatusIndicator, StatusKind } from '../ui';
 
-export default function IntegrationCard({ integration, onManage }: { integration: any, onManage: (i: any) => void }) {
-  const getStatusIcon = (status: string) => {
+export default function IntegrationCard({
+  integration,
+  onManage,
+}: {
+  integration: any;
+  onManage: (i: any) => void;
+}) {
+  const getStatusKind = (status: string): StatusKind => {
     switch (status) {
-      case 'Connected': return <CheckCircle2 className="size-4 text-emerald-600" />;
-      case 'Demo': return <PlayCircle className="size-4 text-[#C7A15A]" />;
-      default: return <AlertCircle className="size-4 text-slate-400" />;
+      case 'Connected':
+        return 'success';
+      case 'Demo':
+        return 'warning';
+      default:
+        return 'neutral';
     }
   };
 
   return (
-    <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+    <Card className="flex flex-col justify-between p-5 transition-colors hover:border-[var(--ms-border-strong)]">
       <div>
-        <div className="flex justify-between items-start mb-2">
-          <div className="size-10 bg-slate-100 rounded-lg flex items-center justify-center font-bold text-slate-700">
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[var(--ms-border)] bg-[var(--ms-canvas)] font-display text-sm font-bold text-[var(--ms-text)]">
             {integration.name[0]}
           </div>
-          <div className="flex items-center gap-1.5 text-sm font-medium text-slate-600">
-            {getStatusIcon(integration.status)}
-            {integration.status}
-          </div>
+          <StatusIndicator
+            status={getStatusKind(integration.status)}
+            label={integration.status}
+          />
         </div>
-        <h4 className="font-semibold text-slate-900">{integration.name}</h4>
-        <p className="text-sm text-slate-500 mt-1">{integration.description}</p>
+        <h4 className="font-display text-base font-semibold text-[var(--ms-text)]">
+          {integration.name}
+        </h4>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--ms-text-secondary)]">
+          {integration.description}
+        </p>
       </div>
-      <button 
+      <Button
+        variant="secondary"
+        size="md"
+        fullWidth
         onClick={() => onManage(integration)}
-        className="mt-4 w-full border border-slate-200 py-2 rounded-lg font-medium hover:bg-slate-50 text-sm"
+        className="mt-4"
       >
         Manage
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }

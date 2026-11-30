@@ -12,6 +12,10 @@ export interface ChatHistoryTurn {
   parts: Array<{ text: string }>;
 }
 
+export function isAuthRecoveryStatus(status: number): boolean {
+  return status === 401;
+}
+
 export function mapChatApiError(status: number, serverError?: string): string {
   const safeServerMessage =
     typeof serverError === 'string' && serverError.trim().length > 0
@@ -20,6 +24,13 @@ export function mapChatApiError(status: number, serverError?: string): string {
 
   if (status === 401) {
     return 'Your session has expired or is unauthorized. Please sign in again to continue.';
+  }
+
+  if (status === 403) {
+    return (
+      safeServerMessage ||
+      'You do not have permission to generate AI content in this workspace.'
+    );
   }
 
   if (status === 429) {

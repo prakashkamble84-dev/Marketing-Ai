@@ -9,6 +9,7 @@ import {
   normalizeAuthEmail,
   validatePasswordStrength,
 } from '../../utils/authUtils';
+import { isClientDemoModeAllowed } from '../../utils/envConfig';
 
 export default function SignUp() {
   const { session, isConfigured } = useAuth();
@@ -109,17 +110,25 @@ export default function SignUp() {
         {!isSupabaseConfigured && (
           <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
             <p>
-              Supabase is not configured. Set{' '}
-              <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-              <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in your
-              environment to enable sign up.
+              {isClientDemoModeAllowed(import.meta.env) ? (
+                <>
+                  Supabase is not configured. Set{' '}
+                  <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                  <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in
+                  your environment to enable sign up.
+                </>
+              ) : (
+                'Account registration is unavailable because required application configuration is missing.'
+              )}
             </p>
-            <Link
-              to="/overview"
-              className="inline-block font-semibold text-amber-900 underline"
-            >
-              Continue in Demo Mode
-            </Link>
+            {isClientDemoModeAllowed(import.meta.env) && (
+              <Link
+                to="/overview"
+                className="inline-block font-semibold text-amber-900 underline"
+              >
+                Continue in Demo Mode
+              </Link>
+            )}
           </div>
         )}
 

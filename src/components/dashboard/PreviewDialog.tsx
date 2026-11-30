@@ -1,26 +1,48 @@
-import { X } from 'lucide-react';
+import { Badge, Button, Dialog, DialogHeader, Panel } from '../ui';
 
-export default function PreviewDialog({ title, type, status, onClose }: { title: string, type: string, status: string, onClose: () => void }) {
+export default function PreviewDialog({
+  title,
+  type,
+  status,
+  onClose,
+}: {
+  title: string;
+  type: string;
+  status: string;
+  onClose: () => void;
+}) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-            <button onClick={onClose}><X size={20} /></button>
+    <Dialog onClose={onClose} titleId="preview-dialog-title">
+      <DialogHeader
+        titleId="preview-dialog-title"
+        title={title}
+        onClose={onClose}
+        closeLabel="Close preview"
+      />
+      <Panel className="mb-4 flex h-56 items-center justify-center text-sm text-[var(--ms-text-muted)]">
+        Creative preview
+      </Panel>
+      <div className="grid grid-cols-2 gap-3 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface-subtle)] p-4 text-sm">
+        <div>
+          <span className="block text-xs text-[var(--ms-text-muted)]">Type</span>
+          <span className="mt-0.5 block font-medium text-[var(--ms-text)]">
+            {type}
+          </span>
         </div>
-        <div className="h-64 bg-slate-100 rounded-lg mb-4 flex items-center justify-center text-slate-400">Preview Image</div>
-        <div className="space-y-2 text-sm">
-            <p><strong>Type:</strong> {type}</p>
-            <p><strong>Status:</strong> {status}</p>
+        <div>
+          <span className="block text-xs text-[var(--ms-text-muted)]">Status</span>
+          <span className="mt-1 inline-block">
+            <Badge variant={status === 'Published' ? 'success' : 'gold'}>
+              {status}
+            </Badge>
+          </span>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-6 w-full rounded-lg bg-[#171717] py-2 font-medium text-white hover:bg-slate-800"
-        >
-          Close
-        </button>
       </div>
-    </div>
+      <div className="mt-6">
+        <Button variant="primary" fullWidth onClick={onClose}>
+          Close
+        </Button>
+      </div>
+    </Dialog>
   );
 }

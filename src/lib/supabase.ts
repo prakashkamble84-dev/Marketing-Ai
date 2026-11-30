@@ -1,14 +1,14 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { validateClientSupabaseConfig } from '../utils/envConfig';
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
-const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+const clientSupabaseConfig = validateClientSupabaseConfig({
+  url: import.meta.env.VITE_SUPABASE_URL,
+  anonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+});
 
-export const isSupabaseConfigured = Boolean(
-  supabaseUrl &&
-  supabaseAnonKey &&
-  /^https?:\/\//i.test(supabaseUrl)
-);
+export const isSupabaseConfigured = clientSupabaseConfig.isConfigured;
+export const supabaseConfigError = clientSupabaseConfig.errorMessage;
 
 export const supabase: SupabaseClient | null = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
+  ? createClient(clientSupabaseConfig.url, clientSupabaseConfig.anonKey)
   : null;

@@ -5,7 +5,8 @@ coverage/
 .DS_Store
 *.log
 
-# Environment secrets
+# Environment secrets (all .env* files ignored except public .env.example template)
+.env
 .env*
 !.env.example
 
@@ -18,9 +19,4 @@ supabase/.temp/
 
 # Local AI Studio artifacts
 .aistudio/
-
-# Supabase local metadata
-supabase/.temp/
-.aistudio/
-supabase/.temp/
 src/assets/images/realty_hub_ref_layout_1793174500320.jpg

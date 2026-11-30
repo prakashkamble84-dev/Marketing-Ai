@@ -139,37 +139,49 @@ export default function WorkspaceSwitcher() {
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         disabled={workspaces.length === 0}
-        className="flex w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 hover:bg-slate-50 disabled:cursor-default disabled:opacity-80"
+        className="flex min-h-[42px] w-full items-center justify-between rounded-lg border border-[var(--ms-border)] bg-[var(--ms-surface)] px-3 py-2 text-sm text-[var(--ms-text)] transition-colors hover:border-[var(--ms-border-strong)] hover:bg-[var(--ms-canvas)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] disabled:cursor-default disabled:opacity-80"
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex size-6 shrink-0 items-center justify-center rounded bg-emerald-600 text-xs font-semibold text-white">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex size-6 shrink-0 items-center justify-center rounded-md bg-[#171717] text-xs font-semibold text-[#C7A15A]">
             {displayName.charAt(0).toUpperCase()}
           </div>
-          <span className="truncate">{displayName}</span>
+          <span className="truncate font-medium">{displayName}</span>
         </div>
-        <ChevronsUpDown className="size-4 shrink-0 text-slate-500" />
+        <ChevronsUpDown className="size-4 shrink-0 text-[var(--ms-text-muted)]" aria-hidden="true" />
       </button>
 
       {isOpen && workspaces.length > 0 && (
         <ul
-          className="absolute top-full z-20 mt-1 w-full rounded-md border border-slate-200 bg-white shadow-lg"
+          className="absolute top-full z-20 mt-1.5 w-full overflow-hidden rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] py-1 shadow-[var(--ms-shadow-popover)]"
           role="listbox"
         >
-          {workspaces.map((ws) => (
-            <li key={ws.id} role="option" aria-selected={selected?.id === ws.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelected(ws);
-                  setIsOpen(false);
-                }}
-                className="flex w-full items-center justify-between px-3 py-2 text-sm text-slate-900 hover:bg-slate-50"
-              >
-                <span className="truncate">{ws.name}</span>
-                {selected?.id === ws.id && <Check className="size-4 text-emerald-600" />}
-              </button>
-            </li>
-          ))}
+          {workspaces.map((ws) => {
+            const isSelected = selected?.id === ws.id;
+            return (
+              <li key={ws.id} role="option" aria-selected={isSelected}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected(ws);
+                    setIsOpen(false);
+                  }}
+                  className={`flex min-h-[38px] w-full items-center justify-between px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ms-focus-ring)] ${
+                    isSelected
+                      ? 'bg-[var(--ms-lavender-soft)] font-medium text-[var(--ms-purple-text)]'
+                      : 'text-[var(--ms-text)] hover:bg-[var(--ms-surface-subtle)]'
+                  }`}
+                >
+                  <span className="truncate">{ws.name}</span>
+                  {isSelected && (
+                    <Check
+                      className="size-4 shrink-0 text-[var(--ms-purple-text)]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

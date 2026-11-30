@@ -1,1 +1,200 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-charcoal: #171717;
+  --color-ivory: #f8f7f4;
+  --color-brand-purple: #7655c9;
+  --color-brand-lavender: #e9e2fa;
+  --color-brand-gold: #c7a15a;
+  --color-brand-success: #10b981;
+}
+
+:root {
+  /* Core brand palette */
+  --ms-charcoal: #171717;
+  --ms-charcoal-hover: #2a2a2a;
+  --ms-ivory: #f8f7f4;
+  --ms-purple: #7655c9;
+  --ms-purple-hover: #6242b6;
+  --ms-purple-text: #5b3ba8;
+  --ms-lavender: #e9e2fa;
+  --ms-lavender-soft: #f5f2fd;
+  --ms-gold: #c7a15a;
+  --ms-gold-text: #8b6b2b;
+  --ms-success: #10b981;
+  --ms-success-text: #047857;
+  --ms-success-surface: #ecfdf5;
+  --ms-success-border: #a7f3d0;
+
+  /* Surfaces & borders */
+  --ms-canvas: #f8f7f4;
+  --ms-surface: #ffffff;
+  --ms-surface-subtle: #f3f1ec;
+  --ms-surface-dark: #171717;
+  --ms-border: #e7e5e4;
+  --ms-border-strong: #d6d3d1;
+
+  /* Text hierarchy (WCAG AA compliant on white and warm ivory) */
+  --ms-text: #171717;
+  --ms-text-secondary: #525252;
+  --ms-text-muted: #666666;
+  --ms-text-on-dark: #f8f7f4;
+  --ms-text-muted-on-dark: #a3a3a3;
+
+  /* Semantic feedback */
+  --ms-warning-text: #92400e;
+  --ms-warning-surface: #fffbeb;
+  --ms-warning-border: #fde68a;
+  --ms-danger: #dc2626;
+  --ms-danger-text: #be123c;
+  --ms-danger-surface: #fff1f2;
+  --ms-danger-border: #fecdd3;
+
+  /* Focus, radius & restrained elevation */
+  --ms-focus-ring: #7655c9;
+  --ms-focus-halo: rgba(118, 85, 201, 0.18);
+  --ms-radius-sm: 0.5rem;
+  --ms-radius-md: 0.625rem;
+  --ms-radius-lg: 0.75rem;
+  --ms-radius-xl: 1rem;
+  --ms-shadow-subtle: 0 1px 2px 0 rgba(23, 23, 23, 0.05);
+  --ms-shadow-popover: 0 12px 28px -12px rgba(23, 23, 23, 0.18);
+  --ms-shadow-dialog: 0 20px 44px -16px rgba(23, 23, 23, 0.24);
+}
+
+.dark {
+  --ms-canvas: #121212;
+  --ms-surface: #1b1b1b;
+  --ms-surface-subtle: #242424;
+  --ms-border: #2e2e2e;
+  --ms-border-strong: #404040;
+  --ms-text: #f8f7f4;
+  --ms-text-secondary: #d4d4d4;
+  --ms-text-muted: #a3a3a3;
+  --ms-purple-text: #c4b5fd;
+  --ms-lavender-soft: rgba(118, 85, 201, 0.18);
+  --ms-gold-text: #e2be78;
+  --ms-success-text: #34d399;
+  --ms-success-surface: rgba(16, 185, 129, 0.14);
+  --ms-success-border: rgba(16, 185, 129, 0.35);
+  --ms-warning-text: #fbbf24;
+  --ms-warning-surface: rgba(245, 158, 11, 0.14);
+  --ms-warning-border: rgba(245, 158, 11, 0.35);
+  --ms-danger-text: #fda4af;
+  --ms-danger-surface: rgba(225, 29, 72, 0.16);
+  --ms-danger-border: rgba(225, 29, 72, 0.38);
+  --ms-focus-halo: rgba(196, 181, 253, 0.25);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--ms-canvas);
+    color: var(--ms-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100vh;
+    overflow-x: clip;
+    background-color: var(--ms-canvas);
+    color: var(--ms-text);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .ms-heading-hero {
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--ms-text);
+  }
+
+  .ms-heading-page {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--ms-text);
+  }
+
+  .ms-heading-section {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--ms-text);
+  }
+
+  .ms-body {
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    color: var(--ms-text-secondary);
+  }
+
+  .ms-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--ms-text);
+  }
+
+  .ms-meta {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--ms-text-muted);
+  }
+
+  .ms-helper {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--ms-text-muted);
+  }
+
+  .ms-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}

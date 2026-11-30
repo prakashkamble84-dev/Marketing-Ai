@@ -1,17 +1,21 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertCircle, Send } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
+import { fetchWorkspaceContext } from '../../services/contentAssets';
+import { WorkspaceRole } from '../../types/contentAsset';
 import { resolveModuleDataMode } from '../../utils/appMode';
 import {
   CHAT_CLIENT_LIMITS,
   ChatDisplayMessage,
   ChatHistoryTurn,
+  isAuthRecoveryStatus,
   mapChatApiError,
 } from '../../utils/chatUtils';
 
 export default function ChatInterface() {
-  const { session, appMode, authError } = useAuth();
+  const { session, user, appMode, authError } = useAuth();
   const dataMode = resolveModuleDataMode(appMode);
   const isLiveMode = dataMode !== 'demo';
 
@@ -20,7 +24,69 @@ export default function ChatInterface() {
   const [input, setInput] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<WorkspaceRole>(
+    isLiveMode ? 'Viewer' : 'Owner'
+  );
+  const [contextLoading, setContextLoading] = useState<boolean>(
+    dataMode === 'loading' || dataMode === 'live'
+  );
   const inFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (!isLiveMode) {
+      setWorkspaceId(null);
+      setUserRole('Owner');
+      setContextLoading(false);
+      return;
+    }
+
+    if (dataMode === 'loading') {
+      setContextLoading(true);
+      return;
+    }
+
+    if (dataMode === 'unauthenticated' || !user) {
+      setWorkspaceId(null);
+      setUserRole('Viewer');
+      setContextLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setContextLoading(true);
+
+    fetchWorkspaceContext(user.id)
+      .then((ctx) => {
+        if (cancelled) return;
+        setWorkspaceId(ctx.workspaceId);
+        setUserRole(ctx.role);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setWorkspaceId(null);
+        setUserRole('Viewer');
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setContextLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [dataMode, isLiveMode, user]);
+
+  const canSendChat = !isLiveMode
+    ? true
+    : Boolean(
+        dataMode === 'live' &&
+          !contextLoading &&
+          workspaceId &&
+          ['Owner', 'Admin', 'Editor'].includes(userRole)
+      );
 
   const resolveAccessToken = async (): Promise<string | null> => {
     if (!isLiveMode || !supabase) return null;
@@ -49,13 +115,28 @@ export default function ChatInterface() {
     const trimmed = input.trim();
     if (!trimmed || inFlightRef.current || pending) return;
 
-    if (dataMode === 'loading') {
+    setNeedsSignIn(false);
+
+    if (dataMode === 'loading' || contextLoading) {
       setError('Verifying your authentication session. Please wait.');
       return;
     }
 
     if (dataMode === 'unauthenticated') {
+      setNeedsSignIn(true);
       setError(authError || mapChatApiError(401));
+      return;
+    }
+
+    if (isLiveMode && !workspaceId) {
+      setError('An active workspace is required before using the AI assistant.');
+      return;
+    }
+
+    if (isLiveMode && !['Owner', 'Admin', 'Editor'].includes(userRole)) {
+      setError(
+        'Viewers have read-only workspace access and cannot send AI assistant prompts.'
+      );
       return;
     }
 
@@ -78,6 +159,7 @@ export default function ChatInterface() {
       if (isLiveMode) {
         const token = await resolveAccessToken();
         if (!token) {
+          setNeedsSignIn(true);
           setError(mapChatApiError(401));
           return;
         }
@@ -87,7 +169,11 @@ export default function ChatInterface() {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers,
-        body: JSON.stringify({ message: trimmed, history }),
+        body: JSON.stringify({
+          message: trimmed,
+          history,
+          ...(workspaceId ? { workspaceId } : {}),
+        }),
       });
 
       let data: {
@@ -103,6 +189,9 @@ export default function ChatInterface() {
       }
 
       if (!response.ok || typeof data?.response !== 'string') {
+        if (isAuthRecoveryStatus(response.status)) {
+          setNeedsSignIn(true);
+        }
         setError(mapChatApiError(response.status, data?.error));
         return;
       }
@@ -126,6 +215,12 @@ export default function ChatInterface() {
 
   return (
     <div className="flex h-full flex-col">
+      {isLiveMode && dataMode === 'live' && !contextLoading && workspaceId && userRole === 'Viewer' && (
+        <div className="mx-4 mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+          Viewer role is read-only. AI assistant prompts require Editor, Admin, or Owner access.
+        </div>
+      )}
+
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {messages.map((m, i) => (
           <div
@@ -144,10 +239,20 @@ export default function ChatInterface() {
       {error && (
         <div
           role="alert"
-          className="mx-4 mb-2 flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+          className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
         >
-          <AlertCircle size={14} className="shrink-0" />
-          <span>{error}</span>
+          <div className="flex items-center gap-2">
+            <AlertCircle size={14} className="shrink-0" />
+            <span>{error}</span>
+          </div>
+          {needsSignIn && (
+            <Link
+              to="/signin"
+              className="font-semibold text-rose-900 underline hover:no-underline"
+            >
+              Sign in
+            </Link>
+          )}
         </div>
       )}
 
@@ -155,9 +260,13 @@ export default function ChatInterface() {
         <input
           type="text"
           aria-label="Chat message"
-          placeholder="Ask your marketing assistant..."
+          placeholder={
+            canSendChat
+              ? 'Ask your marketing assistant...'
+              : 'Read-only access in this workspace'
+          }
           maxLength={CHAT_CLIENT_LIMITS.MAX_MESSAGE_LENGTH}
-          disabled={pending}
+          disabled={pending || !canSendChat}
           className="flex-1 rounded border p-2 disabled:bg-slate-50"
           value={input}
           onChange={(e) => {
@@ -174,7 +283,7 @@ export default function ChatInterface() {
         <button
           type="button"
           onClick={sendMessage}
-          disabled={pending || !input.trim()}
+          disabled={pending || !canSendChat || !input.trim()}
           aria-label="Send message"
           className="rounded bg-emerald-600 p-2 text-white disabled:opacity-50"
         >

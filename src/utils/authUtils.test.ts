@@ -31,6 +31,33 @@ test('evaluateRouteAccess enforces auth when configured and allows Demo Mode onl
     evaluateRouteAccess({ isConfigured: false, hasSession: false, loading: false }),
     'allow-demo'
   );
+  assert.equal(
+    evaluateRouteAccess({
+      isConfigured: true,
+      hasSession: true,
+      loading: false,
+      emailVerified: false,
+    }),
+    'redirect-verify-email'
+  );
+  assert.equal(
+    evaluateRouteAccess({
+      isConfigured: true,
+      hasSession: true,
+      loading: false,
+      emailVerified: true,
+    }),
+    'allow-authenticated'
+  );
+  assert.equal(
+    evaluateRouteAccess({
+      isConfigured: false,
+      hasSession: false,
+      loading: false,
+      allowDemo: false,
+    }),
+    'redirect-signin'
+  );
 });
 
 test('email and password validation helpers enforce normalization, format, strength, and confirmation match', () => {

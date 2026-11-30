@@ -6,12 +6,15 @@ export type RouteAccessDecision =
   | 'loading'
   | 'allow-demo'
   | 'allow-authenticated'
-  | 'redirect-signin';
+  | 'redirect-signin'
+  | 'redirect-verify-email';
 
 export function evaluateRouteAccess(params: {
   isConfigured: boolean;
   hasSession: boolean;
   loading: boolean;
+  allowDemo?: boolean;
+  emailVerified?: boolean;
 }): RouteAccessDecision {
   const mode = resolveAppMode(params);
   switch (mode) {
@@ -20,7 +23,9 @@ export function evaluateRouteAccess(params: {
     case 'demo':
       return 'allow-demo';
     case 'live-authenticated':
-      return 'allow-authenticated';
+      return params.emailVerified === false
+        ? 'redirect-verify-email'
+        : 'allow-authenticated';
     case 'live-unauthenticated':
       return 'redirect-signin';
   }

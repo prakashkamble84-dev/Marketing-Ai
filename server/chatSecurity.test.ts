@@ -63,6 +63,25 @@ test('resolveSupabaseServerConfig distinguishes configured, unconfigured, and mi
       anonKey: 'anon-key',
     }
   );
+
+  assert.equal(
+    resolveSupabaseServerConfig({
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: 'sb_secret_synthetic_forbidden',
+    }).status,
+    'misconfigured'
+  );
+
+  const serviceRolePayload = Buffer.from(
+    JSON.stringify({ role: 'service_role' })
+  ).toString('base64url');
+  assert.equal(
+    resolveSupabaseServerConfig({
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: `eyJhbGciOiJIUzI1NiJ9.${serviceRolePayload}.sig`,
+    }).status,
+    'misconfigured'
+  );
 });
 
 test('extractBearerToken validates Authorization header format and bounds', () => {
@@ -175,11 +194,21 @@ test('/api/chat rejects missing/invalid auth, bad payloads, rate limits, and lea
       anonKey: 'anon-key',
     },
     verifyToken: async (token) => {
-      if (token === 'token-alice') return { userId: 'alice-id' };
-      if (token === 'token-bob') return { userId: 'bob-id' };
+      if (token === 'token-alice') {
+        return { userId: 'alice-id', emailVerified: true };
+      }
+      if (token === 'token-bob') {
+        return { userId: 'bob-id', emailVerified: true };
+      }
       if (token === 'token-throw') throw new Error('JWT secret mismatch internal');
       return null;
     },
+    resolveMembership: async ({ userId }) => ({
+      ok: true,
+      workspaceId: `11111111-1111-4111-8111-${userId === 'alice-id' ? '111111111111' : '222222222222'}`,
+      role: 'Editor',
+      status: 'Active',
+    }),
     isGeminiConfigured: () => true,
     generateReply: async (contents) => {
       const lastText = contents[contents.length - 1]?.parts[0]?.text || '';
@@ -318,6 +347,22 @@ test('/api/chat handles missing Gemini config and misconfigured Supabase safely'
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: 'Hello demo' }),
+    });
+    assert.equal(res.status, 503);
+  });
+
+  const prodNoDemoRouter = createChatRouter({
+    supabaseConfig: { status: 'unconfigured' },
+    allowDemoFallback: false,
+    isGeminiConfigured: () => true,
+    generateReply: async () => 'Should never run in production without auth',
+  });
+
+  await withServer(prodNoDemoRouter, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'Bypass attempt' }),
     });
     assert.equal(res.status, 503);
   });

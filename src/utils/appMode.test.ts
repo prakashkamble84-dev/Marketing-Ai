@@ -61,3 +61,17 @@ test('resolveAppMode never falls back to demo when Supabase is configured', () =
   assert.equal(shouldUseDemoFixtures(authMode), false);
   assert.equal(resolveModuleDataMode(authMode), 'live');
 });
+
+test('resolveAppMode blocks demo fallback when allowDemo is false in production', () => {
+  const prodUnconfigured = resolveAppMode({
+    isConfigured: false,
+    loading: false,
+    hasSession: false,
+    allowDemo: false,
+  });
+  assert.equal(prodUnconfigured, 'live-unauthenticated');
+  assert.equal(isDemoAppMode(prodUnconfigured), false);
+  assert.equal(isLiveAppMode(prodUnconfigured), true);
+  assert.equal(shouldUseDemoFixtures(prodUnconfigured), false);
+  assert.equal(resolveModuleDataMode(prodUnconfigured), 'unauthenticated');
+});

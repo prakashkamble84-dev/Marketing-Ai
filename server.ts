@@ -3,9 +3,12 @@ import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
 
-import { createChatRouter, SanitizedChatTurn } from './server/chatSecurity';
+import { createApiRouter } from './server/apiRouter';
+import { SanitizedChatTurn } from './server/chatSecurity';
 import {
   assertProductionAssetsReady,
+  assertProductionServerConfigReady,
+  isGeminiApiKeyFormatValid,
   resolveDistPaths,
   resolveServerMode,
 } from './server/serverConfig';
@@ -22,15 +25,15 @@ async function createServer() {
     entryFilePath,
   });
 
+  assertProductionServerConfigReady(mode, process.env);
+
   const getGeminiApiKey = () => (process.env.GEMINI_API_KEY || '').trim();
 
-  app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, mode });
-  });
-
   app.use(
-    createChatRouter({
-      isGeminiConfigured: () => Boolean(getGeminiApiKey()),
+    createApiRouter({
+      mode,
+      allowDemoFallback: mode !== 'production',
+      isGeminiConfigured: () => isGeminiApiKeyFormatValid(getGeminiApiKey()),
       generateReply: async (contents: SanitizedChatTurn[]) => {
         const apiKey = getGeminiApiKey();
         const ai = new GoogleGenAI({
@@ -56,10 +59,6 @@ async function createServer() {
       },
     })
   );
-
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'API route not found.' });
-  });
 
   if (mode === 'production') {
     const { distDir, indexHtmlPath } = resolveDistPaths();

@@ -10,9 +10,10 @@ export function resolveAppMode(params: {
   isConfigured: boolean;
   loading: boolean;
   hasSession: boolean;
+  allowDemo?: boolean;
 }): AppMode {
   if (!params.isConfigured) {
-    return 'demo';
+    return params.allowDemo === false ? 'live-unauthenticated' : 'demo';
   }
   if (params.loading) {
     return 'live-loading';

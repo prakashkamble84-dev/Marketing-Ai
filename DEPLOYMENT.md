@@ -18,7 +18,7 @@ Configure environment variables on your hosting platform or local `.env` file (n
 | `VITE_SUPABASE_ANON_KEY` | Browser bundle (`vite build`) | Required for Live Mode | Supabase public **anon** key only. Never place `service_role` or `sb_secret_*` keys here. |
 
 ### Demo Mode vs. Live Mode
-- **Demo Mode:** Active only when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are intentionally unconfigured. Uses local non-persisted sample fixtures.
+- **Demo Mode:** Active **only** in explicit development builds (`npm run dev` / `import.meta.env.DEV`) when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are intentionally unconfigured. Production builds and `npm start` (`NODE_ENV=production`) never fall back to Demo Mode and refuse to start if required credentials are missing or misassigned.
 - **Live Mode:** Active whenever Supabase is configured in the build environment. Unauthenticated users are routed to `/signin`, auth/data failures display explicit errors and retry actions, and Demo Mode fixtures are never rendered as workspace data.
 
 ### Credential Rotation Notice

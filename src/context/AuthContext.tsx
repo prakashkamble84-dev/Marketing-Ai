@@ -8,13 +8,18 @@ import {
   ReactNode,
 } from 'react';
 import { Session, User } from '@supabase/supabase-js';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  supabase,
+  isSupabaseConfigured,
+  supabaseConfigError,
+} from '../lib/supabase';
 import {
   AppMode,
   isDemoAppMode,
   isLiveAppMode,
   resolveAppMode,
 } from '../utils/appMode';
+import { isClientDemoModeAllowed } from '../utils/envConfig';
 
 interface AuthContextValue {
   session: Session | null;
@@ -30,10 +35,17 @@ interface AuthContextValue {
   clearPasswordRecovery: () => void;
 }
 
+const demoModeAllowedInEnv = isClientDemoModeAllowed(import.meta.env);
+const unconfiguredProductionError = !isSupabaseConfigured && !demoModeAllowedInEnv
+  ? supabaseConfigError ||
+    'Authentication service is unavailable because required application configuration is missing.'
+  : supabaseConfigError;
+
 const initialMode = resolveAppMode({
   isConfigured: isSupabaseConfigured,
   loading: isSupabaseConfigured,
   hasSession: false,
+  allowDemo: demoModeAllowedInEnv,
 });
 
 const AuthContext = createContext<AuthContextValue>({
@@ -44,7 +56,7 @@ const AuthContext = createContext<AuthContextValue>({
   appMode: initialMode,
   isDemoMode: isDemoAppMode(initialMode),
   isLiveMode: isLiveAppMode(initialMode),
-  authError: null,
+  authError: unconfiguredProductionError,
   isPasswordRecovery: false,
   signOut: async () => {},
   clearPasswordRecovery: () => {},
@@ -53,13 +65,15 @@ const AuthContext = createContext<AuthContextValue>({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(
+    unconfiguredProductionError
+  );
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured) {
       setSession(null);
-      setAuthError(null);
+      setAuthError(unconfiguredProductionError);
       setLoading(false);
       return;
     }
@@ -137,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isConfigured: isSupabaseConfigured,
         loading,
         hasSession: Boolean(session),
+        allowDemo: demoModeAllowedInEnv,
       }),
     [loading, session]
   );

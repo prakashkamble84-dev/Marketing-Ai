@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, Trash2, Megaphone, FolderOpen } from 'lucide-react';
+import { Trash2, Megaphone, FolderOpen } from 'lucide-react';
 import {
   CALENDAR_CHANNELS,
   CALENDAR_EVENT_STATUSES,
@@ -16,6 +16,19 @@ import {
   formatLocalDate,
   validateCalendarEventInput,
 } from '../../utils/calendarUtils';
+import {
+  Button,
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  ErrorBanner,
+  FieldError,
+  FieldLabel,
+  Input,
+  Panel,
+  Select,
+  Textarea,
+} from '../ui';
 
 interface CalendarDialogProps {
   event?: CalendarEvent | null;
@@ -78,16 +91,6 @@ export default function CalendarDialog({
     [assets]
   );
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting && !deleting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, submitting, deleting]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit || submitting || deleting) return;
@@ -149,209 +152,142 @@ export default function CalendarDialog({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      onClick={() => !submitting && !deleting && onClose()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="calendar-dialog-title"
+    <Dialog
+      onClose={onClose}
+      busy={submitting || deleting}
+      titleId="calendar-dialog-title"
     >
-      <form
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={handleSubmit}
-      >
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <div>
-            <h2 id="calendar-dialog-title" className="text-xl font-bold text-slate-900">
-              {!canEdit
-                ? 'Event Details'
-                : isEditing
-                ? 'Edit Scheduled Event'
-                : 'Schedule Content'}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              {isDemoMode
-                ? 'Demo mode: internal calendar planning only (not published externally).'
-                : 'Saved to your workspace calendar in Supabase (internal planning only).'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting || deleting}
-            aria-label="Close dialog"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
-          >
-            <X size={20} />
-          </button>
-        </div>
+      <form onSubmit={handleSubmit}>
+        <DialogHeader
+          titleId="calendar-dialog-title"
+          title={
+            !canEdit
+              ? 'Event Details'
+              : isEditing
+              ? 'Edit Scheduled Event'
+              : 'Schedule Content'
+          }
+          description={
+            isDemoMode
+              ? 'Demo mode: internal calendar planning only (not published externally).'
+              : 'Saved to your workspace calendar in Supabase (internal planning only).'
+          }
+          onClose={onClose}
+          busy={submitting || deleting}
+        />
 
-        {submitError && (
-          <div
-            className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
-            role="alert"
-          >
-            {submitError}
-          </div>
-        )}
+        {submitError && <ErrorBanner message={submitError} className="mb-4" />}
 
         <div className="space-y-4">
           <div>
-            <label
-              htmlFor="calendar-event-title"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              Content title <span className="text-rose-600">*</span>
-            </label>
-            <input
+            <FieldLabel htmlFor="calendar-event-title" required>
+              Content title
+            </FieldLabel>
+            <Input
               id="calendar-event-title"
               type="text"
               disabled={!canEdit}
+              hasError={Boolean(errors.title)}
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
                 if (errors.title) setErrors((prev) => ({ ...prev, title: undefined }));
               }}
               placeholder="e.g., Spring Skincare Reel"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20 disabled:bg-slate-50"
             />
-            {errors.title && (
-              <p className="mt-1 text-xs text-rose-600" role="alert">
-                {errors.title}
-              </p>
-            )}
+            {errors.title && <FieldError>{errors.title}</FieldError>}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="calendar-event-date"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Date <span className="text-rose-600">*</span>
-              </label>
-              <input
+              <FieldLabel htmlFor="calendar-event-date" required>
+                Date
+              </FieldLabel>
+              <Input
                 id="calendar-event-date"
                 type="date"
                 disabled={!canEdit}
+                hasError={Boolean(errors.date)}
                 value={date}
                 onChange={(e) => {
                   setDate(e.target.value);
                   if (errors.date) setErrors((prev) => ({ ...prev, date: undefined }));
                 }}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20 disabled:bg-slate-50"
               />
-              {errors.date && (
-                <p className="mt-1 text-xs text-rose-600" role="alert">
-                  {errors.date}
-                </p>
-              )}
+              {errors.date && <FieldError>{errors.date}</FieldError>}
             </div>
 
             <div>
-              <label
-                htmlFor="calendar-event-time"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Time (optional)
-              </label>
-              <input
+              <FieldLabel htmlFor="calendar-event-time">Time (optional)</FieldLabel>
+              <Input
                 id="calendar-event-time"
                 type="time"
                 disabled={!canEdit}
+                hasError={Boolean(errors.time)}
                 value={time}
                 onChange={(e) => {
                   setTime(e.target.value);
                   if (errors.time) setErrors((prev) => ({ ...prev, time: undefined }));
                 }}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20 disabled:bg-slate-50"
               />
-              {errors.time && (
-                <p className="mt-1 text-xs text-rose-600" role="alert">
-                  {errors.time}
-                </p>
-              )}
+              {errors.time && <FieldError>{errors.time}</FieldError>}
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label
-                htmlFor="calendar-event-type"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Event type
-              </label>
-              <select
+              <FieldLabel htmlFor="calendar-event-type">Event type</FieldLabel>
+              <Select
                 id="calendar-event-type"
                 disabled={!canEdit}
                 value={type}
                 onChange={(e) => setType(e.target.value as CalendarEventType)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none disabled:bg-slate-50"
               >
                 {CALENDAR_EVENT_TYPES.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
-              <label
-                htmlFor="calendar-event-channel"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Channel
-              </label>
-              <select
+              <FieldLabel htmlFor="calendar-event-channel">Channel</FieldLabel>
+              <Select
                 id="calendar-event-channel"
                 disabled={!canEdit}
                 value={channel}
                 onChange={(e) => setChannel(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none disabled:bg-slate-50"
               >
                 {CALENDAR_CHANNELS.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
-              <label
-                htmlFor="calendar-event-status"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Status
-              </label>
-              <select
+              <FieldLabel htmlFor="calendar-event-status">Status</FieldLabel>
+              <Select
                 id="calendar-event-status"
                 disabled={!canEdit}
                 value={status}
                 onChange={(e) => setStatus(e.target.value as CalendarEventStatus)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none disabled:bg-slate-50"
               >
                 {CALENDAR_EVENT_STATUSES.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="calendar-event-campaign"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
-                Linked campaign
-              </label>
-              <select
+              <FieldLabel htmlFor="calendar-event-campaign">Linked campaign</FieldLabel>
+              <Select
                 id="calendar-event-campaign"
                 disabled={!canEdit}
                 value={campaignId}
@@ -359,7 +295,6 @@ export default function CalendarDialog({
                   setCampaignId(e.target.value);
                   if (errors.links) setErrors((prev) => ({ ...prev, links: undefined }));
                 }}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none disabled:bg-slate-50"
               >
                 <option value="">None</option>
                 {campaigns.map((c) => (
@@ -367,17 +302,14 @@ export default function CalendarDialog({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div>
-              <label
-                htmlFor="calendar-event-asset"
-                className="mb-1 block text-sm font-medium text-slate-700"
-              >
+              <FieldLabel htmlFor="calendar-event-asset">
                 Linked content asset
-              </label>
-              <select
+              </FieldLabel>
+              <Select
                 id="calendar-event-asset"
                 disabled={!canEdit}
                 value={contentAssetId}
@@ -385,7 +317,6 @@ export default function CalendarDialog({
                   setContentAssetId(e.target.value);
                   if (errors.links) setErrors((prev) => ({ ...prev, links: undefined }));
                 }}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none disabled:bg-slate-50"
               >
                 <option value="">None</option>
                 {assets.map((a) => (
@@ -393,89 +324,87 @@ export default function CalendarDialog({
                     {a.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
-          {errors.links && (
-            <p className="text-xs text-rose-600" role="alert">
-              {errors.links}
-            </p>
-          )}
+          {errors.links && <FieldError>{errors.links}</FieldError>}
 
           {(campaignId || contentAssetId) && (
-            <div className="flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-[#F8F7F4] p-3 text-xs">
+            <Panel className="flex flex-wrap gap-2 p-3 text-xs">
               {campaignId && (
                 <Link
                   to="/campaigns"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-white px-2.5 py-1 font-medium text-slate-700 border border-slate-200 hover:bg-slate-50"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--ms-border)] bg-[var(--ms-surface)] px-2.5 py-1 font-medium text-[var(--ms-text)] hover:bg-[var(--ms-surface-subtle)]"
                 >
-                  <Megaphone size={13} className="text-[#C7A15A]" />
+                  <Megaphone
+                    size={13}
+                    className="text-[var(--ms-gold-text)]"
+                    aria-hidden="true"
+                  />
                   Open Campaigns
                 </Link>
               )}
               {contentAssetId && (
                 <Link
                   to="/assets"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-white px-2.5 py-1 font-medium text-slate-700 border border-slate-200 hover:bg-slate-50"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--ms-border)] bg-[var(--ms-surface)] px-2.5 py-1 font-medium text-[var(--ms-text)] hover:bg-[var(--ms-surface-subtle)]"
                 >
-                  <FolderOpen size={13} className="text-[#C7A15A]" />
+                  <FolderOpen
+                    size={13}
+                    className="text-[var(--ms-gold-text)]"
+                    aria-hidden="true"
+                  />
                   Open Content Library
                 </Link>
               )}
-            </div>
+            </Panel>
           )}
 
           <div>
-            <label
-              htmlFor="calendar-event-description"
-              className="mb-1 block text-sm font-medium text-slate-700"
-            >
-              Notes / Caption
-            </label>
-            <textarea
+            <FieldLabel htmlFor="calendar-event-description">Notes / Caption</FieldLabel>
+            <Textarea
               id="calendar-event-description"
               rows={3}
               disabled={!canEdit}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Publishing notes, visual direction, or copy reminders..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20 disabled:bg-slate-50"
             />
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <DialogFooter className="justify-between">
           {canEdit && isEditing && onDelete ? (
             <div className="flex items-center gap-2">
               {confirmingDelete ? (
                 <>
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setConfirmingDelete(false)}
                     disabled={deleting}
-                    className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
                     Cancel
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={handleDelete}
                     disabled={deleting}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={14} aria-hidden="true" />
                     {deleting ? 'Deleting...' : 'Confirm delete'}
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() => setConfirmingDelete(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
                 >
-                  <Trash2 size={14} />
+                  <Trash2 size={14} aria-hidden="true" />
                   Delete
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -483,26 +412,25 @@ export default function CalendarDialog({
           )}
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={onClose}
               disabled={submitting || deleting}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               {canEdit ? 'Cancel' : 'Close'}
-            </button>
+            </Button>
             {canEdit && (
-              <button
+              <Button
                 type="submit"
+                variant="primary"
                 disabled={submitting || deleting}
-                className="rounded-lg bg-[#171717] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
               >
                 {submitting ? 'Saving...' : isEditing ? 'Save changes' : 'Schedule'}
-              </button>
+              </Button>
             )}
           </div>
-        </div>
+        </DialogFooter>
       </form>
-    </div>
+    </Dialog>
   );
 }

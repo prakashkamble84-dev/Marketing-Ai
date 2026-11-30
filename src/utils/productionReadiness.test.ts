@@ -4,8 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   assertProductionAssetsReady,
+  assertProductionServerConfigReady,
+  isGeminiApiKeyFormatValid,
   resolveDistPaths,
   resolveServerMode,
+  validateProductionServerConfig,
 } from '../../server/serverConfig';
 
 const ROOT_DIR = process.cwd();
@@ -64,7 +67,7 @@ test('package.json build script produces dist/server.js matching start script', 
   assert.equal(pkg.scripts.start, 'NODE_ENV=production node dist/server.js');
 });
 
-test('.env.example contains empty placeholders only and .gitignore excludes real env files', () => {
+test('.env.example contains empty placeholders only with expected variable names and .gitignore excludes real env files', () => {
   const envExample = fs.readFileSync(
     path.join(ROOT_DIR, '.env.example'),
     'utf8'
@@ -74,22 +77,87 @@ test('.env.example contains empty placeholders only and .gitignore excludes real
     .map((line) => line.trim())
     .filter((line) => line && !line.startsWith('#'));
 
-  assert.ok(nonEmptyLines.length >= 6);
-  for (const line of nonEmptyLines) {
+  const varNames = nonEmptyLines.map((line) => {
     assert.match(line, /^[A-Z0-9_]+=$/);
     assert.doesNotMatch(line, /^VITE_GEMINI/i);
     assert.doesNotMatch(line, /SERVICE_ROLE/i);
-  }
+    return line.slice(0, -1);
+  });
+
+  assert.deepEqual(varNames, [
+    'VITE_SUPABASE_URL',
+    'VITE_SUPABASE_ANON_KEY',
+    'SUPABASE_URL',
+    'SUPABASE_ANON_KEY',
+    'GEMINI_API_KEY',
+    'APP_URL',
+  ]);
 
   const gitignore = fs.readFileSync(
     path.join(ROOT_DIR, '.gitignore'),
     'utf8'
   );
-  assert.match(gitignore, /^\.env\*/m);
-  assert.match(gitignore, /^!\.env\.example/m);
+  assert.match(gitignore, /^\.env$/m);
+  assert.match(gitignore, /^\.env\*$/m);
+  assert.match(gitignore, /^!\.env\.example$/m);
 });
 
-test('workspace source files contain no committed secret tokens or client-exposed server credentials', () => {
+test('production server startup validation fails safely on missing or misassigned config without exposing values', () => {
+  assert.doesNotThrow(() =>
+    assertProductionServerConfigReady('development', {})
+  );
+
+  const missingResult = validateProductionServerConfig({
+    mode: 'production',
+    env: {},
+  });
+  assert.equal(missingResult.ok, false);
+  assert.match(missingResult.message || '', /SUPABASE_URL/);
+  assert.match(missingResult.message || '', /SUPABASE_ANON_KEY/);
+  assert.match(missingResult.message || '', /GEMINI_API_KEY/);
+
+  const leakedSecret = 'sb_secret_synthetic_never_expose_999';
+  const misassignedGemini = validateProductionServerConfig({
+    mode: 'production',
+    env: {
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: 'public-anon-key-placeholder',
+      GEMINI_API_KEY: leakedSecret,
+    },
+  });
+  assert.equal(misassignedGemini.ok, false);
+  assert.match(misassignedGemini.message || '', /GEMINI_API_KEY/);
+  assert.equal((misassignedGemini.message || '').includes(leakedSecret), false);
+
+  const demoAttempt = validateProductionServerConfig({
+    mode: 'production',
+    env: {
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: 'public-anon-key-placeholder',
+      GEMINI_API_KEY: 'valid-gemini-server-key-placeholder',
+      ALLOW_DEMO_MODE: 'true',
+    },
+  });
+  assert.equal(demoAttempt.ok, false);
+  assert.match(demoAttempt.message || '', /ALLOW_DEMO_MODE/);
+
+  assert.equal(isGeminiApiKeyFormatValid('sb_secret_fake'), false);
+  assert.equal(isGeminiApiKeyFormatValid('https://example.supabase.co'), false);
+  assert.equal(
+    isGeminiApiKeyFormatValid('eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.sig'),
+    false
+  );
+
+  assert.doesNotThrow(() =>
+    assertProductionServerConfigReady('production', {
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: 'public-anon-key-placeholder',
+      GEMINI_API_KEY: 'AIzaSySyntheticTestServerKeyOnly',
+    })
+  );
+});
+
+test('workspace source files and built client assets contain no committed secret tokens or client-exposed server credentials', () => {
   const secretPatterns = [
     /\bsb_secret_[A-Za-z0-9_-]+/,
     /\bAIzaSy[0-9A-Za-z_-]{20,}/,
@@ -116,9 +184,35 @@ test('workspace source files contain no committed secret tokens or client-expose
 
     if (filePath.startsWith(path.join(ROOT_DIR, 'src'))) {
       assert.equal(
-        /VITE_GEMINI_API_KEY|SUPABASE_SERVICE_ROLE_KEY/.test(content),
+        /VITE_GEMINI_API_KEY|GEMINI_API_KEY|SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/.test(
+          content
+        ),
         false,
         `Forbidden server credential reference found in client source: ${path.relative(ROOT_DIR, filePath)}`
+      );
+    }
+  }
+
+  const distAssetsDir = path.join(ROOT_DIR, 'dist', 'assets');
+  if (fs.existsSync(distAssetsDir)) {
+    const bundleFiles = collectFiles(distAssetsDir).filter((f) =>
+      f.endsWith('.js')
+    );
+    for (const bundlePath of bundleFiles) {
+      const bundleContent = fs.readFileSync(bundlePath, 'utf8');
+      for (const pattern of secretPatterns) {
+        assert.equal(
+          pattern.test(bundleContent),
+          false,
+          `Unexpected secret literal in client bundle: ${path.relative(ROOT_DIR, bundlePath)}`
+        );
+      }
+      assert.equal(
+        /SUPABASE_SERVICE_ROLE_KEY|SUPABASE_SECRET_KEY|VITE_GEMINI_API_KEY/.test(
+          bundleContent
+        ),
+        false,
+        `Server credential name found in client bundle: ${path.relative(ROOT_DIR, bundlePath)}`
       );
     }
   }
@@ -138,6 +232,7 @@ test('Supabase migrations maintain strict chronological order and Phase 3-4 secu
     '20261128050000_auth_onboarding_integrity.sql',
     '20261128060000_unified_rls_hardening.sql',
     '20261128070000_notification_reliability.sql',
+    '20261128080000_onboarding_email_verification.sql',
   ]);
 
   const onboardingSql = fs.readFileSync(
@@ -146,6 +241,15 @@ test('Supabase migrations maintain strict chronological order and Phase 3-4 secu
   );
   assert.match(onboardingSql, /complete_workspace_onboarding/i);
   assert.match(onboardingSql, /set search_path = public/i);
+
+  const emailVerificationSql = fs.readFileSync(
+    path.join(
+      migrationsDir,
+      '20261128080000_onboarding_email_verification.sql'
+    ),
+    'utf8'
+  );
+  assert.match(emailVerificationSql, /v_email_confirmed_at IS NULL/i);
 
   const rlsSql = fs.readFileSync(
     path.join(migrationsDir, '20261128060000_unified_rls_hardening.sql'),

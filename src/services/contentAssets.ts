@@ -15,29 +15,65 @@ function requireSupabase() {
   return supabase;
 }
 
+const VALID_ROLES: readonly WorkspaceRole[] = ['Owner', 'Admin', 'Editor', 'Viewer'];
+
+function normalizeWorkspaceRole(value: unknown): WorkspaceRole {
+  if (typeof value === 'string' && (VALID_ROLES as readonly string[]).includes(value)) {
+    return value as WorkspaceRole;
+  }
+  return 'Viewer';
+}
+
 export async function fetchWorkspaceContext(
   userId: string
 ): Promise<WorkspaceMemberContext> {
   const client = requireSupabase();
 
-  const { data, error } = await client
-    .from('profiles')
+  const { data: memberships, error: membersError } = await client
+    .from('workspace_members')
     .select('workspace_id, role')
-    .eq('id', userId)
-    .maybeSingle();
+    .eq('user_id', userId)
+    .eq('status', 'Active')
+    .order('created_at', { ascending: true });
 
-  if (error) {
-    throw new Error(error.message || 'Failed to load workspace profile.');
+  if (membersError) {
+    throw new Error(membersError.message || 'Failed to load workspace membership.');
   }
 
-  if (!data) {
+  const activeRows = (memberships || []) as Array<{
+    workspace_id: string;
+    role: string;
+  }>;
+
+  if (activeRows.length === 0) {
     return { workspaceId: null, role: 'Viewer' };
   }
 
-  const role = (data.role as WorkspaceRole) || 'Viewer';
+  let selected = activeRows[0];
+
+  if (activeRows.length > 1) {
+    const { data: profileData } = await client
+      .from('profiles')
+      .select('workspace_id')
+      .eq('id', userId)
+      .maybeSingle();
+
+    const preferredWorkspaceId = (
+      profileData as { workspace_id?: string | null } | null
+    )?.workspace_id;
+    if (preferredWorkspaceId) {
+      const matched = activeRows.find(
+        (row) => row.workspace_id === preferredWorkspaceId
+      );
+      if (matched) {
+        selected = matched;
+      }
+    }
+  }
+
   return {
-    workspaceId: data.workspace_id ?? null,
-    role,
+    workspaceId: selected.workspace_id,
+    role: normalizeWorkspaceRole(selected.role),
   };
 }
 
