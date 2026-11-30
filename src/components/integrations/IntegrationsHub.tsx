@@ -1,9 +1,21 @@
-import { useState } from 'react';
-import { Search, Filter } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { CheckCircle2, Plug, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { INTEGRATIONS_DATA } from '../../data/integrations';
 import { resolveModuleDataMode } from '../../utils/appMode';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  LoadingState,
+  Panel,
+  SearchInput,
+  Select,
+  WorkspacePageHeader,
+} from '../ui';
 import IntegrationCard from './IntegrationCard';
 import IntegrationDialog from './IntegrationDialog';
 
@@ -14,95 +26,181 @@ export default function IntegrationsHub() {
 
   const [integrations, setIntegrations] = useState(INTEGRATIONS_DATA);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [categoryFilter, setCategoryFilter] = useState<string>('All');
   const [selected, setSelected] = useState<any | null>(null);
+  const [feedback, setFeedback] = useState('');
 
-  const filtered = integrations.filter((i) =>
-    i.name.toLowerCase().includes(search.toLowerCase())
+  const categories = useMemo(
+    () => Array.from(new Set(integrations.map((i) => i.category))),
+    [integrations]
   );
 
-  const handleDisconnect = (id: string) => {
-    setIntegrations(
-      integrations.map((i) =>
-        i.id === id ? { ...i, status: 'Not connected' } : i
-      )
-    );
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return integrations.filter((item) => {
+      const matchesSearch =
+        !query ||
+        item.name.toLowerCase().includes(query) ||
+        item.description.toLowerCase().includes(query) ||
+        item.category.toLowerCase().includes(query);
+      const matchesStatus =
+        statusFilter === 'All' || item.status === statusFilter;
+      const matchesCategory =
+        categoryFilter === 'All' || item.category === categoryFilter;
+      return matchesSearch && matchesStatus && matchesCategory;
+    });
+  }, [categoryFilter, integrations, search, statusFilter]);
+
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    statusFilter !== 'All' ||
+    categoryFilter !== 'All';
+
+  const handleResetFilters = () => {
+    setSearch('');
+    setStatusFilter('All');
+    setCategoryFilter('All');
   };
 
+  const handleDisconnect = (id: string) => {
+    const target = integrations.find((i) => i.id === id);
+    setIntegrations((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, status: 'Not connected' } : i))
+    );
+    if (target) {
+      setFeedback(`Disconnected ${target.name} from the local demo session.`);
+    }
+  };
+
+  const totalCount = integrations.length;
+  const connectedCount = integrations.filter(
+    (i) => i.status === 'Connected'
+  ).length;
+  const availableCount = integrations.filter(
+    (i) => i.status === 'Not connected'
+  ).length;
+
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900">Integrations</h1>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                isDemoMode
-                  ? 'border-amber-200 bg-amber-50 text-amber-800'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              }`}
-            >
-              {isDemoMode ? 'Demo Mode' : 'Supabase Connected'}
-            </span>
-          </div>
-          <p className="mt-1 text-slate-600">
-            Connect your marketing tools and manage your business channels.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6 sm:space-y-8">
+      <WorkspacePageHeader
+        eyebrow="Channels & Connections"
+        title="Integrations"
+        description="Connect your marketing tools and manage your business channels."
+        isDemoMode={isDemoMode}
+      />
 
       {isDemoMode ? (
         <>
-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
-            Demo mode active: showing sample integration statuses in local browser state.
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {['Total', 'Connected', 'Available'].map((label) => (
-              <div
-                key={label}
-                className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-              >
-                <h3 className="text-sm text-slate-500">{label} integrations</h3>
-                <p className="text-2xl font-bold text-slate-900">
-                  {label === 'Total'
-                    ? integrations.length
-                    : label === 'Connected'
-                    ? integrations.filter((i) => i.status === 'Connected').length
-                    : integrations.filter((i) => i.status === 'Not connected').length}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="relative max-w-sm flex-1">
-              <Search
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={16}
-              />
-              <input
-                placeholder="Search integrations..."
-                className="w-full rounded-full border py-2 pl-10 pr-4 text-sm"
-                onChange={(e) => setSearch(e.target.value)}
-              />
+          <Panel className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-[var(--ms-text-secondary)]">
+            <div className="flex items-center gap-2.5">
+              <Badge variant="warning">Demo Session</Badge>
+              <span>
+                Showing sample integration statuses in local browser state.
+              </span>
             </div>
-            <button
-              type="button"
-              className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50"
-            >
-              <Filter size={16} /> Filter
-            </button>
-          </div>
+          </Panel>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {filtered.map((i) => (
-              <IntegrationCard
-                key={i.id}
-                integration={i}
-                onManage={setSelected}
-              />
+          {feedback && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-xl border border-[var(--ms-success-border)] bg-[var(--ms-success-surface)] px-4 py-3 text-sm text-[var(--ms-success-text)]"
+            >
+              <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
+              <span>{feedback}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {[
+              { label: 'Total integrations', value: totalCount },
+              { label: 'Connected', value: connectedCount },
+              { label: 'Available to connect', value: availableCount },
+            ].map((stat) => (
+              <Card key={stat.label} className="p-5">
+                <p className="text-xs font-medium text-[var(--ms-text-muted)]">
+                  {stat.label}
+                </p>
+                <p className="ms-tabular mt-1.5 font-display text-2xl font-bold text-[var(--ms-text)]">
+                  {stat.value}
+                </p>
+              </Card>
             ))}
           </div>
+
+          <Card className="p-4">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <SearchInput
+                aria-label="Search integrations"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search integrations by name or description..."
+                containerClassName="w-full lg:max-w-sm"
+              />
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Select
+                  aria-label="Filter by status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className="w-auto min-w-[140px]"
+                >
+                  <option value="All">All statuses</option>
+                  <option value="Connected">Connected</option>
+                  <option value="Demo">Demo</option>
+                  <option value="Not connected">Not connected</option>
+                </Select>
+
+                <Select
+                  aria-label="Filter by category"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value)}
+                  className="w-auto min-w-[145px]"
+                >
+                  <option value="All">All categories</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </Select>
+
+                {hasActiveFilters && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleResetFilters}
+                  >
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Reset
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Card>
+
+          {filtered.length === 0 ? (
+            <EmptyState
+              icon={Plug}
+              title="No matching integrations"
+              description="Try clearing your search term or adjusting the status and category filters."
+              action={
+                <Button variant="secondary" size="sm" onClick={handleResetFilters}>
+                  Reset filters
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {filtered.map((item) => (
+                <IntegrationCard
+                  key={item.id}
+                  integration={item}
+                  onManage={setSelected}
+                />
+              ))}
+            </div>
+          )}
 
           {selected && (
             <IntegrationDialog
@@ -113,32 +211,28 @@ export default function IntegrationsHub() {
           )}
         </>
       ) : dataMode === 'loading' ? (
-        <div className="h-40 animate-pulse rounded-xl border border-slate-200 bg-white" />
+        <LoadingState rows={4} label="Loading workspace integrations..." />
       ) : dataMode === 'unauthenticated' ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-800"
-        >
-          <p className="font-semibold">Authentication required</p>
-          <p className="mt-1">
-            {authError || 'Please sign in to inspect workspace channel integrations.'}
-          </p>
-          <Link
-            to="/signin"
-            className="mt-4 inline-block rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
-          >
-            Sign in
-          </Link>
-        </div>
+        <ErrorBanner
+          message={
+            authError ||
+            'Authentication required. Please sign in to inspect workspace channel integrations.'
+          }
+          action={
+            <Link
+              to="/signin"
+              className="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#2A2A2A] dark:bg-[#F8F7F4] dark:text-[#171717] dark:hover:bg-[#E7E5E4]"
+            >
+              Sign in
+            </Link>
+          }
+        />
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <h3 className="text-base font-semibold text-slate-900">
-            No live channel integrations configured yet
-          </h3>
-          <p className="mx-auto mt-1 max-w-lg text-sm text-slate-500">
-            External social and ad-platform OAuth connections are not yet linked for this workspace.
-          </p>
-        </div>
+        <EmptyState
+          icon={Plug}
+          title="No live channel integrations configured yet"
+          description="External social and ad-platform OAuth connections are not yet linked for this workspace."
+        />
       )}
     </div>
   );

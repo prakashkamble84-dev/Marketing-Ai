@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import {
-  AlertCircle,
-  CheckCircle2,
-  MailCheck,
-  RefreshCw,
-} from 'lucide-react';
+import { CheckCircle2, MailCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useBrand } from '../../context/BrandContext';
 import { DEMO_INVITATIONS, TEAM_DATA } from '../../data/team';
@@ -30,6 +25,18 @@ import {
   updateWorkspaceSettings,
 } from '../../services/teamWorkspace';
 import { resolveModuleDataMode } from '../../utils/appMode';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorBanner,
+  FieldLabel,
+  Input,
+  Panel,
+  TabList,
+  TabTrigger,
+  WorkspacePageHeader,
+} from '../ui';
 import TeamMembers from './TeamMembers';
 import WorkspaceSettings from './WorkspaceSettings';
 
@@ -403,83 +410,81 @@ export default function TeamManager() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900">Team & Workspace</h1>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                isPersistentMode
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}
-            >
-              {isPersistentMode ? 'Supabase Connected' : 'Demo Mode'}
-            </span>
-          </div>
-          <p className="mt-1 text-slate-600">
-            Manage your team, members, and business workspace.
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6 sm:space-y-8">
+      <WorkspacePageHeader
+        eyebrow="Collaboration & Governance"
+        title="Team & Workspace"
+        description="Manage your team members, workspace invitations, and organization settings."
+        isDemoMode={!isPersistentMode}
+      />
 
-      {/* Mode / Feedback / Error / Invite Acceptance Banners */}
       {!isPersistentMode && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
-          Demo mode active: displaying sample team members and invitations. Changes remain in your current browser session and are not saved to Supabase or emailed externally.
-        </div>
+        <Panel className="flex flex-wrap items-center gap-2.5 px-4 py-3 text-xs text-[var(--ms-text-secondary)]">
+          <Badge variant="warning">Demo Session</Badge>
+          <span>
+            Displaying sample team members and invitations. Changes remain in your current browser session and are not saved to Supabase or emailed externally.
+          </span>
+        </Panel>
       )}
 
       {dataMode === 'live' && pendingInviteToken && (
-        <div className="flex flex-col gap-3 rounded-xl border border-[#C7A15A]/40 bg-[#C7A15A]/10 p-4 text-sm text-slate-900 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <MailCheck size={18} className="shrink-0 text-[#C7A15A]" />
+        <Panel className="flex flex-col gap-3 border-[#C7A15A]/45 bg-[#C7A15A]/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-2.5 sm:items-center">
+            <MailCheck
+              size={18}
+              className="mt-0.5 shrink-0 text-[var(--ms-gold-text)] sm:mt-0"
+              aria-hidden="true"
+            />
             <div>
-              <p className="font-semibold">Workspace invitation ready to accept</p>
-              <p className="text-xs text-slate-600">
+              <p className="font-semibold text-[var(--ms-text)]">
+                Workspace invitation ready to accept
+              </p>
+              <p className="text-xs text-[var(--ms-text-secondary)]">
                 Accept this invitation to join the workspace under your signed-in account ({user?.email}).
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             disabled={acceptingInviteId === 'token'}
             onClick={() => handleAcceptInvitation({ token: pendingInviteToken })}
-            className="rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
           >
             {acceptingInviteId === 'token' ? 'Accepting...' : 'Accept invitation'}
-          </button>
-        </div>
+          </Button>
+        </Panel>
       )}
 
       {dataMode === 'live' &&
         incomingInvitations.map((inv) => (
-          <div
+          <Panel
             key={inv.id}
-            className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm text-emerald-950 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 border-[var(--ms-success-border)] bg-[var(--ms-success-surface)] p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="flex items-center gap-2.5">
-              <MailCheck size={18} className="shrink-0 text-emerald-700" />
+            <div className="flex items-start gap-2.5 sm:items-center">
+              <MailCheck
+                size={18}
+                className="mt-0.5 shrink-0 text-[var(--ms-success-text)] sm:mt-0"
+                aria-hidden="true"
+              />
               <div>
-                <p className="font-semibold">
+                <p className="font-semibold text-[var(--ms-text)]">
                   Pending workspace invitation ({inv.role})
                 </p>
-                <p className="text-xs text-emerald-800">
+                <p className="text-xs text-[var(--ms-success-text)]">
                   Issued for {inv.invitedEmail}. Accepting switches your active workspace membership.
                 </p>
               </div>
             </div>
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
               disabled={acceptingInviteId === inv.id}
               onClick={() => handleAcceptInvitation({ invitationId: inv.id })}
-              className="rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
             >
               {acceptingInviteId === inv.id ? 'Accepting...' : 'Accept invitation'}
-            </button>
-          </div>
+            </Button>
+          </Panel>
         ))}
 
       {dataMode === 'live' &&
@@ -488,125 +493,139 @@ export default function TeamManager() {
         !error &&
         incomingInvitations.length === 0 &&
         !pendingInviteToken && (
-          <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+          <Panel className="flex flex-col gap-3 border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-semibold">No workspace linked to your profile yet</p>
-              <p className="text-xs text-amber-800">
+              <p className="font-semibold text-[var(--ms-text)]">
+                No workspace linked to your profile yet
+              </p>
+              <p className="mt-0.5 text-xs text-[var(--ms-warning-text)]">
                 Complete onboarding, accept an invitation sent to your email address, or enter an invitation code below.
               </p>
             </div>
             <Link
               to="/onboarding"
-              className="inline-flex items-center justify-center rounded-lg bg-[#171717] px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+              className="inline-flex min-h-[36px] shrink-0 items-center justify-center rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#2A2A2A] dark:bg-[#F8F7F4] dark:text-[#171717] dark:hover:bg-[#E7E5E4]"
             >
               Complete onboarding
             </Link>
-          </div>
+          </Panel>
         )}
 
       {dataMode === 'live' && !loading && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const trimmedCode = manualInviteCode.trim();
-            if (!trimmedCode || acceptingInviteId === 'token') return;
-            handleAcceptInvitation({ token: trimmedCode });
-          }}
-          className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"
-        >
-          <label htmlFor="manual-invite-code" className="text-xs font-medium text-slate-700 shrink-0">
-            Have an invitation code?
-          </label>
-          <input
-            id="manual-invite-code"
-            type="text"
-            value={manualInviteCode}
-            onChange={(e) => setManualInviteCode(e.target.value)}
-            placeholder="Paste invitation code"
-            className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-[#C7A15A] focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={!manualInviteCode.trim() || acceptingInviteId === 'token'}
-            className="rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+        <Card className="p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const trimmedCode = manualInviteCode.trim();
+              if (!trimmedCode || acceptingInviteId === 'token') return;
+              handleAcceptInvitation({ token: trimmedCode });
+            }}
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
           >
-            {acceptingInviteId === 'token' ? 'Accepting...' : 'Join with code'}
-          </button>
-        </form>
+            <div className="flex-1">
+              <FieldLabel htmlFor="manual-invite-code" className="mb-1 text-xs">
+                Have an invitation code?
+              </FieldLabel>
+              <Input
+                id="manual-invite-code"
+                type="text"
+                value={manualInviteCode}
+                onChange={(e) => setManualInviteCode(e.target.value)}
+                placeholder="Paste invitation code"
+              />
+            </div>
+            <Button
+              type="submit"
+              variant="primary"
+              size="md"
+              disabled={!manualInviteCode.trim() || acceptingInviteId === 'token'}
+            >
+              {acceptingInviteId === 'token' ? 'Accepting...' : 'Join with code'}
+            </Button>
+          </form>
+        </Card>
       )}
 
       {feedback && (
         <div
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-center gap-2 rounded-xl border border-[var(--ms-success-border)] bg-[var(--ms-success-surface)] px-4 py-3 text-sm text-[var(--ms-success-text)]"
           role="status"
         >
-          <CheckCircle2 size={16} className="shrink-0" />
+          <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
           <span>{feedback}</span>
         </div>
       )}
 
       {error && (
-        <div
-          className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"
-          role="alert"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={loadTeamWorkspace}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
-          >
-            <RefreshCw size={14} />
-            Retry
-          </button>
-        </div>
+        <ErrorBanner
+          message={error}
+          onRetry={dataMode === 'unauthenticated' ? undefined : loadTeamWorkspace}
+          action={
+            dataMode === 'unauthenticated' ? (
+              <Link
+                to="/signin"
+                className="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#2A2A2A] dark:bg-[#F8F7F4] dark:text-[#171717] dark:hover:bg-[#E7E5E4]"
+              >
+                Sign in
+              </Link>
+            ) : undefined
+          }
+        />
       )}
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-slate-200" role="tablist">
-        {(['members', 'settings'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab}
-            onClick={() => setActiveTab(tab)}
-            className={`px-4 py-2 font-medium capitalize ${
-              activeTab === tab
-                ? 'border-b-2 border-[#C7A15A] text-[#C7A15A]'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+      <TabList label="Team and workspace sections">
+        <TabTrigger
+          id="team-tab-members"
+          aria-controls="team-panel-members"
+          selected={activeTab === 'members'}
+          onClick={() => setActiveTab('members')}
+        >
+          Members
+        </TabTrigger>
+        <TabTrigger
+          id="team-tab-settings"
+          aria-controls="team-panel-settings"
+          selected={activeTab === 'settings'}
+          onClick={() => setActiveTab('settings')}
+        >
+          Workspace Settings
+        </TabTrigger>
+      </TabList>
 
       {activeTab === 'members' ? (
-        <TeamMembers
-          members={members}
-          invitations={invitations}
-          actorRole={userRole}
-          currentUserId={user?.id ?? null}
-          workspaceId={workspaceId}
-          loading={loading}
-          isDemoMode={!isPersistentMode}
-          onInviteMember={handleInviteMember}
-          onUpdateRole={handleUpdateRole}
-          onRemoveMember={handleRemoveMember}
-          onRevokeInvitation={handleRevokeInvitation}
-        />
+        <div
+          id="team-panel-members"
+          role="tabpanel"
+          aria-labelledby="team-tab-members"
+        >
+          <TeamMembers
+            members={members}
+            invitations={invitations}
+            actorRole={userRole}
+            currentUserId={user?.id ?? null}
+            workspaceId={workspaceId}
+            loading={loading}
+            isDemoMode={!isPersistentMode}
+            onInviteMember={handleInviteMember}
+            onUpdateRole={handleUpdateRole}
+            onRemoveMember={handleRemoveMember}
+            onRevokeInvitation={handleRevokeInvitation}
+          />
+        </div>
       ) : (
-        <WorkspaceSettings
-          workspace={workspaceSettings}
-          actorRole={userRole}
-          loading={loading}
-          isDemoMode={!isPersistentMode}
-          onSave={handleSaveWorkspaceSettings}
-        />
+        <div
+          id="team-panel-settings"
+          role="tabpanel"
+          aria-labelledby="team-tab-settings"
+        >
+          <WorkspaceSettings
+            workspace={workspaceSettings}
+            actorRole={userRole}
+            loading={loading}
+            isDemoMode={!isPersistentMode}
+            onSave={handleSaveWorkspaceSettings}
+          />
+        </div>
       )}
     </div>
   );

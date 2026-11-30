@@ -21,7 +21,7 @@ export default function IntegrationCard({
   return (
     <Card className="flex flex-col justify-between p-5 transition-colors hover:border-[var(--ms-border-strong)]">
       <div>
-        <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="mb-3.5 flex items-start justify-between gap-3">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[var(--ms-border)] bg-[var(--ms-canvas)] font-display text-sm font-bold text-[var(--ms-text)]">
             {integration.name[0]}
           </div>
@@ -30,6 +30,9 @@ export default function IntegrationCard({
             label={integration.status}
           />
         </div>
+        {integration.category && (
+          <p className="ms-meta mb-1 font-medium">{integration.category}</p>
+        )}
         <h4 className="font-display text-base font-semibold text-[var(--ms-text)]">
           {integration.name}
         </h4>
@@ -42,7 +45,7 @@ export default function IntegrationCard({
         size="md"
         fullWidth
         onClick={() => onManage(integration)}
-        className="mt-4"
+        className="mt-5"
       >
         Manage
       </Button>

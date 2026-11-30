@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Download, AlertCircle, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { BarChart3, Download } from 'lucide-react';
 import {
-  LineChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
   Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
 } from 'recharts';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -21,19 +22,44 @@ import {
   listContentAssets,
 } from '../../services/contentAssets';
 import { resolveModuleDataMode } from '../../utils/appMode';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  ErrorBanner,
+  LoadingState,
+  Panel,
+  Select,
+  StatusIndicator,
+  WorkspacePageHeader,
+} from '../ui';
 
 const DEMO_SERIES = Array.from({ length: 30 }, (_, i) => ({
-  day: i + 1,
+  day: `Day ${i + 1}`,
   reach: 160 + ((i * 61) % 380),
   impressions: 340 + ((i * 113) % 720),
 }));
+
+const METRIC_LABELS: Record<string, string> = {
+  reach: 'Reach',
+  impressions: 'Impressions',
+  engagement: 'Engagement Rate',
+  clicks: 'Total Clicks',
+  conversions: 'Conversions',
+  growth: 'Audience Growth',
+};
 
 export default function Analytics() {
   const { user, appMode, authError } = useAuth();
   const dataMode = resolveModuleDataMode(appMode);
   const isDemoMode = dataMode === 'demo';
 
-  const [, setPlatform] = useState('All');
+  const [platform, setPlatform] = useState('All');
   const [liveCounts, setLiveCounts] = useState({
     assets: 0,
     publishedAssets: 0,
@@ -105,6 +131,15 @@ export default function Analytics() {
     loadLiveSummary();
   }, [loadLiveSummary]);
 
+  const platformRows = useMemo(() => {
+    const base = ANALYTICS_DATA.platformPerformance.map((row) => ({
+      ...row,
+      engagementRate: parseFloat(row.engagement) || 0,
+    }));
+    if (platform === 'All') return base;
+    return base.filter((row) => row.platform === platform);
+  }, [platform]);
+
   const exportCSV = () => {
     const rows = isDemoMode
       ? Object.entries(ANALYTICS_DATA.metrics).map(
@@ -129,182 +164,352 @@ export default function Analytics() {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900">
-              Analytics & Performance
-            </h1>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                isDemoMode
-                  ? 'border-amber-200 bg-amber-50 text-amber-800'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              }`}
+    <div className="space-y-6 sm:space-y-8">
+      <WorkspacePageHeader
+        eyebrow="Performance & Attribution"
+        title="Analytics & Performance"
+        description="Understand your marketing reach, campaign engagement, and workspace output."
+        isDemoMode={isDemoMode}
+        actions={
+          <>
+            {isDemoMode && (
+              <Select
+                aria-label="Filter platform breakdown"
+                value={platform}
+                onChange={(e) => setPlatform(e.target.value)}
+                className="w-auto min-w-[155px]"
+              >
+                <option value="All">All Platforms</option>
+                {ANALYTICS_DATA.platformPerformance.map((p) => (
+                  <option key={p.platform} value={p.platform}>
+                    {p.platform}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <Button
+              variant="primary"
+              size="md"
+              onClick={exportCSV}
+              disabled={!isDemoMode && (loading || Boolean(error))}
             >
-              {isDemoMode ? 'Demo Mode' : 'Supabase Connected'}
-            </span>
-          </div>
-          <p className="mt-1 text-slate-600">
-            Understand your marketing performance and growth.
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <select
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            onChange={(e) => setPlatform(e.target.value)}
-          >
-            <option>All Platforms</option>
-            <option>Instagram</option>
-            <option>Facebook</option>
-            <option>LinkedIn</option>
-          </select>
-          <button
-            type="button"
-            onClick={exportCSV}
-            disabled={!isDemoMode && (loading || Boolean(error))}
-            className="flex items-center gap-2 rounded-lg bg-[#171717] px-4 py-2 font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-          >
-            <Download size={16} /> Export
-          </button>
-        </div>
-      </div>
+              <Download size={16} aria-hidden="true" />
+              Export CSV
+            </Button>
+          </>
+        }
+      />
 
       {isDemoMode ? (
         <>
-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
-            Demo mode active: displaying sample performance analytics because Supabase is not configured.
+          <Panel className="flex flex-wrap items-center gap-2.5 px-4 py-3 text-xs text-[var(--ms-text-secondary)]">
+            <Badge variant="warning">Demo Session</Badge>
+            <span>
+              Displaying sample performance analytics because live channel telemetry is not connected.
+            </span>
+          </Panel>
+
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
+            {Object.entries(ANALYTICS_DATA.metrics).map(([key, m]) => {
+              const metric = m as { value: string; trend: string };
+              const isNegative = metric.trend.startsWith('-');
+              return (
+                <Card key={key} className="p-4">
+                  <p className="text-xs font-medium text-[var(--ms-text-muted)]">
+                    {METRIC_LABELS[key] || key}
+                  </p>
+                  <p className="ms-tabular mt-1.5 font-display text-xl font-bold text-[var(--ms-text)]">
+                    {metric.value}
+                  </p>
+                  <p
+                    className={`ms-tabular mt-1 text-xs font-semibold ${
+                      isNegative
+                        ? 'text-[var(--ms-danger-text)]'
+                        : 'text-[var(--ms-success-text)]'
+                    }`}
+                  >
+                    {metric.trend} vs prior period
+                  </p>
+                </Card>
+              );
+            })}
           </div>
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-6">
-            {Object.entries(ANALYTICS_DATA.metrics).map(([key, m]) => (
-              <div
-                key={key}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-              >
-                <h3 className="text-xs capitalize text-slate-500">{key}</h3>
-                <p className="mt-1 text-xl font-bold text-slate-900">
-                  {(m as { value: string }).value}
-                </p>
-                <p className="mt-1 text-xs font-medium text-emerald-600">
-                  {(m as { trend: string }).trend}
-                </p>
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <Card className="min-w-0">
+              <CardHeader>
+                <div>
+                  <CardTitle>Reach & Impressions</CardTitle>
+                  <CardDescription className="text-xs">
+                    30-day sample reach and impression trajectory
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[260px] w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={DEMO_SERIES}
+                      margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="#E7E5E4"
+                      />
+                      <XAxis
+                        dataKey="day"
+                        stroke="#666666"
+                        fontSize={11}
+                        tickLine={false}
+                        interval={6}
+                      />
+                      <YAxis
+                        stroke="#666666"
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: 'var(--ms-surface)',
+                          borderColor: 'var(--ms-border)',
+                          borderRadius: '0.75rem',
+                          fontSize: '12px',
+                          color: 'var(--ms-text)',
+                        }}
+                      />
+                      <Legend wrapperStyle={{ fontSize: '12px' }} />
+                      <Line
+                        name="Reach"
+                        type="monotone"
+                        dataKey="reach"
+                        stroke="#7655C9"
+                        strokeWidth={2.25}
+                        dot={false}
+                        activeDot={{ r: 4 }}
+                      />
+                      <Line
+                        name="Impressions"
+                        type="monotone"
+                        dataKey="impressions"
+                        stroke="#C7A15A"
+                        strokeWidth={2.25}
+                        dot={false}
+                        activeDot={{ r: 4 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="min-w-0">
+              <CardHeader>
+                <div>
+                  <CardTitle>Platform Engagement</CardTitle>
+                  <CardDescription className="text-xs">
+                    {platform === 'All'
+                      ? 'Engagement rate (%) across sample channels'
+                      : `Filtered to ${platform}`}
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[260px] w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={platformRows}
+                      margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="#E7E5E4"
+                      />
+                      <XAxis
+                        dataKey="platform"
+                        stroke="#666666"
+                        fontSize={11}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        stroke="#666666"
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(val) => `${val}%`}
+                      />
+                      <Tooltip
+                        formatter={(value) => [`${value ?? 0}%`, 'Engagement']}
+                        contentStyle={{
+                          backgroundColor: 'var(--ms-surface)',
+                          borderColor: 'var(--ms-border)',
+                          borderRadius: '0.75rem',
+                          fontSize: '12px',
+                          color: 'var(--ms-text)',
+                        }}
+                      />
+                      <Bar
+                        name="Engagement %"
+                        dataKey="engagementRate"
+                        fill="#7655C9"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={48}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <Card className="overflow-hidden">
+              <CardHeader>
+                <div>
+                  <CardTitle>Top Performing Content</CardTitle>
+                  <CardDescription className="text-xs">
+                    Sample asset reach, engagement, and click counts
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-[var(--ms-text-secondary)]">
+                  <thead className="border-b border-[var(--ms-border)] bg-[var(--ms-canvas)] text-xs font-semibold text-[var(--ms-text-muted)]">
+                    <tr>
+                      <th className="px-5 py-3">Asset</th>
+                      <th className="px-5 py-3">Channel</th>
+                      <th className="px-5 py-3 text-right">Reach</th>
+                      <th className="px-5 py-3 text-right">Engagement</th>
+                      <th className="px-5 py-3 text-right">Clicks</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--ms-border)]">
+                    {ANALYTICS_DATA.topContent.map((row) => (
+                      <tr
+                        key={row.title}
+                        className="transition-colors hover:bg-[var(--ms-canvas)]/70"
+                      >
+                        <td className="px-5 py-3.5 font-medium text-[var(--ms-text)]">
+                          {row.title}
+                        </td>
+                        <td className="px-5 py-3.5 text-xs">{row.platform}</td>
+                        <td className="ms-tabular px-5 py-3.5 text-right">
+                          {row.reach}
+                        </td>
+                        <td className="ms-tabular px-5 py-3.5 text-right font-medium text-[var(--ms-success-text)]">
+                          {row.engagement}
+                        </td>
+                        <td className="ms-tabular px-5 py-3.5 text-right">
+                          {row.clicks}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
-          </div>
+            </Card>
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 className="mb-4 text-lg font-semibold text-slate-900">
-                Reach & Impressions
-              </h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <LineChart data={DEMO_SERIES}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#E2E8F0"
-                  />
-                  <XAxis dataKey="day" stroke="#64748B" fontSize={12} />
-                  <YAxis stroke="#64748B" fontSize={12} />
-                  <Tooltip />
-                  <Line
-                    type="monotone"
-                    dataKey="reach"
-                    stroke="#C7A15A"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="impressions"
-                    stroke="#059669"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 className="mb-4 text-lg font-semibold text-slate-900">
-                Platform Performance
-              </h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={ANALYTICS_DATA.platformPerformance}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#E2E8F0"
-                  />
-                  <XAxis dataKey="platform" stroke="#64748B" fontSize={12} />
-                  <YAxis stroke="#64748B" fontSize={12} />
-                  <Tooltip />
-                  <Bar dataKey="engagement" fill="#C7A15A" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <Card className="overflow-hidden">
+              <CardHeader>
+                <div>
+                  <CardTitle>Channel Status Summary</CardTitle>
+                  <CardDescription className="text-xs">
+                    Demo platform reach and connection readiness
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-[var(--ms-text-secondary)]">
+                  <thead className="border-b border-[var(--ms-border)] bg-[var(--ms-canvas)] text-xs font-semibold text-[var(--ms-text-muted)]">
+                    <tr>
+                      <th className="px-5 py-3">Platform</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3 text-right">Reach</th>
+                      <th className="px-5 py-3 text-right">Engagement</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--ms-border)]">
+                    {platformRows.map((row) => (
+                      <tr
+                        key={row.platform}
+                        className="transition-colors hover:bg-[var(--ms-canvas)]/70"
+                      >
+                        <td className="px-5 py-3.5 font-medium text-[var(--ms-text)]">
+                          {row.platform}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <StatusIndicator
+                            status={
+                              row.status === 'Connected' ? 'success' : 'neutral'
+                            }
+                            label={row.status}
+                          />
+                        </td>
+                        <td className="ms-tabular px-5 py-3.5 text-right">
+                          {row.reach}
+                        </td>
+                        <td className="ms-tabular px-5 py-3.5 text-right">
+                          {row.engagement}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
           </div>
         </>
       ) : (
         <>
           {error && (
-            <div
-              role="alert"
-              className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex items-center gap-2">
-                <AlertCircle size={16} className="shrink-0" />
-                <span>{error}</span>
-              </div>
-              {dataMode === 'unauthenticated' ? (
-                <Link
-                  to="/signin"
-                  className="rounded-lg bg-[#171717] px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-                >
-                  Sign in
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={loadLiveSummary}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
-                >
-                  <RefreshCw size={14} />
-                  Retry
-                </button>
-              )}
-            </div>
+            <ErrorBanner
+              message={error}
+              onRetry={dataMode === 'unauthenticated' ? undefined : loadLiveSummary}
+              action={
+                dataMode === 'unauthenticated' ? (
+                  <Link
+                    to="/signin"
+                    className="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#2A2A2A] dark:bg-[#F8F7F4] dark:text-[#171717] dark:hover:bg-[#E7E5E4]"
+                  >
+                    Sign in
+                  </Link>
+                ) : undefined
+              }
+            />
           )}
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
-            {[
-              { label: 'Total assets', value: liveCounts.assets },
-              { label: 'Published assets', value: liveCounts.publishedAssets },
-              { label: 'Total campaigns', value: liveCounts.campaigns },
-              { label: 'Active campaigns', value: liveCounts.activeCampaigns },
-              { label: 'Scheduled events', value: liveCounts.scheduledEvents },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
-              >
-                <h3 className="text-xs text-slate-500">{item.label}</h3>
-                <p className="mt-1 text-xl font-bold text-slate-900">
-                  {loading ? '—' : item.value}
-                </p>
+          {loading ? (
+            <LoadingState rows={3} label="Loading workspace analytics..." />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                {[
+                  { label: 'Total assets', value: liveCounts.assets },
+                  { label: 'Published assets', value: liveCounts.publishedAssets },
+                  { label: 'Total campaigns', value: liveCounts.campaigns },
+                  { label: 'Active campaigns', value: liveCounts.activeCampaigns },
+                  { label: 'Scheduled events', value: liveCounts.scheduledEvents },
+                ].map((item) => (
+                  <Card key={item.label} className="p-4">
+                    <p className="text-xs font-medium text-[var(--ms-text-muted)]">
+                      {item.label}
+                    </p>
+                    <p className="ms-tabular mt-1.5 font-display text-2xl font-bold text-[var(--ms-text)]">
+                      {item.value}
+                    </p>
+                  </Card>
+                ))}
               </div>
-            ))}
-          </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h3 className="text-base font-semibold text-slate-900">
-              External channel telemetry is not connected yet
-            </h3>
-            <p className="mx-auto mt-1 max-w-lg text-sm text-slate-500">
-              Your workspace asset, campaign, and calendar counts above reflect live Supabase records. Connect external social and ad channel providers to track impressions, clicks, and conversions.
-            </p>
-          </div>
+              <EmptyState
+                icon={BarChart3}
+                title="External channel telemetry is not connected yet"
+                description="Your workspace asset, campaign, and calendar counts above reflect live Supabase records. Connect external social and ad channel providers to track impressions, clicks, and conversions."
+              />
+            </>
+          )}
         </>
       )}
     </div>
