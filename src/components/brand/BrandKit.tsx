@@ -1,10 +1,43 @@
 import { useEffect, useState } from 'react';
-import { Save, RotateCcw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  Save,
+  RotateCcw,
+  CheckCircle2,
+  Palette,
+  Type,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useBrand } from '../../context/BrandContext';
 import { fetchWorkspaceContext } from '../../services/contentAssets';
 import { updateWorkspaceSettings } from '../../services/teamWorkspace';
 import { resolveModuleDataMode } from '../../utils/appMode';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  ErrorBanner,
+  FieldHelper,
+  FieldLabel,
+  Input,
+  Panel,
+  Select,
+  Textarea,
+  WorkspacePageHeader,
+} from '../ui';
+
+const PRESET_COLORS = [
+  { name: 'Charcoal', hex: '#171717' },
+  { name: 'Studio Purple', hex: '#7655C9' },
+  { name: 'Warm Gold', hex: '#C7A15A' },
+  { name: 'Emerald', hex: '#10B981' },
+  { name: 'Deep Slate', hex: '#0F172A' },
+  { name: 'Crimson', hex: '#BE123C' },
+];
 
 export default function BrandKit() {
   const { user, appMode, authError } = useAuth();
@@ -79,147 +112,311 @@ export default function BrandKit() {
   const updateField = (field: string, value: string) => {
     setLocalBrand({ ...localBrand, [field]: value });
     setIsDirty(true);
+    if (saveFeedback) setSaveFeedback('');
   };
+
+  const monogram = (localBrand.name.trim()[0] || 'M').toUpperCase();
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900">Brand Kit</h1>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                isDemoMode
-                  ? 'border-amber-200 bg-amber-50 text-amber-800'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              }`}
+      <WorkspacePageHeader
+        title="Brand Kit"
+        description="Define your brand identity, color palette, and tone once to keep every campaign consistent."
+        isDemoMode={isDemoMode}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              onClick={handleReset}
+              disabled={!isDirty || saving}
             >
-              {isDemoMode ? 'Demo Mode' : 'Supabase Connected'}
-            </span>
-          </div>
-          <p className="text-slate-600">
-            Define your brand once. Keep your marketing consistent.
-          </p>
+              <RotateCcw size={16} aria-hidden="true" />
+              Reset
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleSave}
+              disabled={!isDirty || saving || (!isDemoMode && brandLoading)}
+            >
+              <Save size={16} aria-hidden="true" />
+              {saving ? 'Saving...' : 'Save changes'}
+            </Button>
+          </>
+        }
+      />
+
+      {isDemoMode && (
+        <div className="rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] px-4 py-3 text-xs leading-relaxed text-[var(--ms-warning-text)]">
+          Demo mode active: brand kit updates apply to this browser session and update AI Studio previews locally.
         </div>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="flex items-center gap-2 px-4 py-2 text-slate-600 hover:text-slate-900 disabled:opacity-50"
-            disabled={!isDirty || saving}
-          >
-            <RotateCcw size={16} /> Reset
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            className="flex items-center gap-2 rounded-lg bg-[#C7A15A] px-4 py-2 font-medium text-white hover:bg-[#b08c4e] disabled:opacity-50"
-            disabled={!isDirty || saving || (!isDemoMode && brandLoading)}
-          >
-            <Save size={16} /> {saving ? 'Saving...' : 'Save changes'}
-          </button>
-        </div>
-      </div>
+      )}
 
       {!isDemoMode && (brandError || saveError || authError) && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <AlertCircle size={16} className="shrink-0" />
-          <span>{saveError || brandError || authError}</span>
-        </div>
+        <ErrorBanner message={saveError || brandError || authError || ''} />
       )}
 
       {saveFeedback && (
         <div
           role="status"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-center gap-2 rounded-xl border border-[var(--ms-success-border)] bg-[var(--ms-success-surface)] px-4 py-3 text-sm text-[var(--ms-success-text)]"
         >
-          <CheckCircle2 size={16} className="shrink-0" />
+          <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
           <span>{saveFeedback}</span>
         </div>
       )}
 
       {!isDemoMode && brandLoading ? (
-        <div className="h-64 animate-pulse rounded-xl border border-slate-200 bg-white" />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            <div className="h-64 animate-pulse rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)]" />
+            <div className="h-44 animate-pulse rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)]" />
+          </div>
+          <div className="h-80 animate-pulse rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] lg:col-span-5" />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-          <div className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h3 className="font-semibold text-slate-900">Brand Identity</h3>
-            <input
-              value={localBrand.name}
-              onChange={(e) => updateField('name', e.target.value)}
-              className="w-full rounded-lg border p-2.5"
-              placeholder="Brand Name"
-            />
-            <textarea
-              value={localBrand.description}
-              onChange={(e) => updateField('description', e.target.value)}
-              className="w-full rounded-lg border p-2.5"
-              placeholder="Description"
-            />
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left Column: Brand Settings */}
+          <div className="space-y-6 lg:col-span-7">
+            <Card>
+              <CardHeader>
+                <div>
+                  <CardTitle>Brand Identity</CardTitle>
+                  <CardDescription>
+                    Core name, category, and positioning shared across your workspace.
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <FieldLabel htmlFor="brand-name">Brand name</FieldLabel>
+                  <Input
+                    id="brand-name"
+                    value={localBrand.name}
+                    onChange={(e) => updateField('name', e.target.value)}
+                    placeholder="e.g., Acme Studio"
+                  />
+                </div>
 
-            <h3 className="pt-4 font-semibold text-slate-900">Colors</h3>
-            <div className="flex items-center gap-4">
-              <input
-                type="color"
-                value={localBrand.primaryColor}
-                onChange={(e) => updateField('primaryColor', e.target.value)}
-                className="h-10 w-20 cursor-pointer rounded"
-              />
-              <span className="font-mono text-sm">{localBrand.primaryColor}</span>
-            </div>
+                <div>
+                  <FieldLabel htmlFor="brand-industry">Industry / Category</FieldLabel>
+                  <Input
+                    id="brand-industry"
+                    value={localBrand.industry}
+                    onChange={(e) => updateField('industry', e.target.value)}
+                    placeholder="e.g., Beauty & Skincare, B2B SaaS"
+                  />
+                </div>
 
-            <h3 className="pt-4 font-semibold text-slate-900">Voice</h3>
-            <select
-              value={localBrand.voice}
-              onChange={(e) => updateField('voice', e.target.value)}
-              className="w-full rounded-lg border p-2.5"
-            >
-              <option>Professional</option>
-              <option>Friendly</option>
-              <option>Bold</option>
-              <option>Playful</option>
-              <option>Premium</option>
-              <option>Educational</option>
-            </select>
+                <div>
+                  <FieldLabel htmlFor="brand-description">Brand description</FieldLabel>
+                  <Textarea
+                    id="brand-description"
+                    rows={3}
+                    value={localBrand.description}
+                    onChange={(e) => updateField('description', e.target.value)}
+                    placeholder="Describe what your brand builds, who it serves, and what makes it distinct."
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Palette size={16} className="text-[var(--ms-gold-text)]" aria-hidden="true" />
+                    Color Palette
+                  </CardTitle>
+                  <CardDescription>
+                    Select your primary brand accent for creative briefs and previews.
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap items-center gap-4">
+                  <label
+                    htmlFor="brand-primary-color"
+                    className="inline-flex cursor-pointer items-center gap-3 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-canvas)] p-2 pr-4"
+                  >
+                    <input
+                      id="brand-primary-color"
+                      type="color"
+                      aria-label="Primary brand color"
+                      value={localBrand.primaryColor}
+                      onChange={(e) => updateField('primaryColor', e.target.value)}
+                      className="h-9 w-12 cursor-pointer rounded-md border-0 bg-transparent p-0"
+                    />
+                    <span className="font-mono text-sm font-medium text-[var(--ms-text)]">
+                      {localBrand.primaryColor.toUpperCase()}
+                    </span>
+                  </label>
+
+                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Preset brand colors">
+                    {PRESET_COLORS.map((swatch) => {
+                      const active =
+                        localBrand.primaryColor.toLowerCase() ===
+                        swatch.hex.toLowerCase();
+                      return (
+                        <button
+                          key={swatch.hex}
+                          type="button"
+                          onClick={() => updateField('primaryColor', swatch.hex)}
+                          aria-label={`Select ${swatch.name} (${swatch.hex})`}
+                          aria-pressed={active}
+                          title={`${swatch.name} (${swatch.hex})`}
+                          className={`size-8 rounded-lg border transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] ${
+                            active
+                              ? 'scale-105 border-[var(--ms-text)] ring-2 ring-[var(--ms-focus-halo)]'
+                              : 'border-[var(--ms-border-strong)] hover:scale-105'
+                          }`}
+                          style={{ backgroundColor: swatch.hex }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+                <FieldHelper>
+                  Primary color updates your Live Brand Preview and AI Studio brief identity.
+                </FieldHelper>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <Sparkles size={16} className="text-[var(--ms-purple-text)]" aria-hidden="true" />
+                    Brand Voice & Typography
+                  </CardTitle>
+                  <CardDescription>
+                    Control writing tone in AI Studio and inspect your workspace type scale.
+                  </CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div>
+                  <FieldLabel htmlFor="brand-voice">Voice & tone</FieldLabel>
+                  <Select
+                    id="brand-voice"
+                    value={localBrand.voice}
+                    onChange={(e) => updateField('voice', e.target.value)}
+                  >
+                    <option>Professional</option>
+                    <option>Friendly</option>
+                    <option>Bold</option>
+                    <option>Playful</option>
+                    <option>Premium</option>
+                    <option>Educational</option>
+                  </Select>
+                  <FieldHelper>
+                    AI Studio uses this tone automatically when drafting social, ad, and video copy.
+                  </FieldHelper>
+                </div>
+
+                <Panel className="p-4">
+                  <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[var(--ms-text)]">
+                    <Type size={14} className="text-[var(--ms-gold-text)]" aria-hidden="true" />
+                    Workspace Type Pairing
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <span className="block text-[11px] text-[var(--ms-text-muted)]">
+                        Display
+                      </span>
+                      <span className="font-display text-sm font-bold text-[var(--ms-text)]">
+                        Plus Jakarta Sans
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-[var(--ms-text-muted)]">
+                        Body Prose
+                      </span>
+                      <span className="text-sm font-medium text-[var(--ms-text)]">
+                        DM Sans
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[11px] text-[var(--ms-text-muted)]">
+                        Tabular Data
+                      </span>
+                      <span className="font-mono text-sm text-[var(--ms-text)]">
+                        JetBrains Mono
+                      </span>
+                    </div>
+                  </div>
+                </Panel>
+              </CardContent>
+            </Card>
           </div>
 
-          <div className="sticky top-20 self-start rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h3 className="mb-4 font-semibold text-slate-900">Live Brand Preview</h3>
-            <div
-              className="rounded-lg border border-slate-100 bg-[#F8F7F4] p-6"
-              style={{ borderColor: localBrand.primaryColor }}
-            >
-              <h2
-                className="text-3xl font-bold"
-                style={{ color: localBrand.primaryColor }}
-              >
-                {localBrand.name || 'Workspace Brand'}
-              </h2>
-              <p className="mt-3 text-slate-700">
-                {localBrand.description || 'Add a workspace description to preview it here.'}
-              </p>
-              <div className="mt-6 flex items-center gap-4">
-                <div
-                  className="flex size-12 items-center justify-center rounded-full text-white"
-                  style={{ backgroundColor: localBrand.primaryColor }}
-                >
-                  Logo
+          {/* Right Column: Live Brand Preview */}
+          <div className="lg:col-span-5">
+            <Card className="lg:sticky lg:top-20">
+              <CardHeader>
+                <div>
+                  <CardTitle>Live Brand Preview</CardTitle>
+                  <CardDescription>
+                    Real-time summary of how your brand appears across workspace tools.
+                  </CardDescription>
                 </div>
-                <button
-                  type="button"
-                  className="rounded-lg px-5 py-2 font-medium text-white shadow-sm"
-                  style={{ backgroundColor: localBrand.primaryColor }}
+                {isDirty && <Badge variant="warning">Unsaved edits</Badge>}
+              </CardHeader>
+              <CardContent>
+                <div
+                  className="rounded-xl border bg-[var(--ms-canvas)] p-6 transition-colors"
+                  style={{ borderColor: localBrand.primaryColor }}
                 >
-                  Get Started
-                </button>
-              </div>
-              <p className="mt-6 border-t pt-4 text-sm font-medium text-slate-500">
-                Voice: {localBrand.voice}
-              </p>
-            </div>
+                  <div className="flex items-center gap-3.5">
+                    <div
+                      className="flex size-12 shrink-0 items-center justify-center rounded-xl font-display text-lg font-bold text-white shadow-sm"
+                      style={{ backgroundColor: localBrand.primaryColor }}
+                      aria-hidden="true"
+                    >
+                      {monogram}
+                    </div>
+                    <div className="min-w-0">
+                      {localBrand.industry && (
+                        <p className="truncate text-xs font-medium text-[var(--ms-text-muted)]">
+                          {localBrand.industry}
+                        </p>
+                      )}
+                      <h2
+                        className="truncate font-display text-2xl font-bold tracking-tight"
+                        style={{ color: localBrand.primaryColor }}
+                      >
+                        {localBrand.name || 'Workspace Brand'}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <p className="mt-4 text-sm leading-relaxed text-[var(--ms-text-secondary)]">
+                    {localBrand.description ||
+                      'Add a workspace description to preview your positioning statement here.'}
+                  </p>
+
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    <span
+                      className="inline-flex min-h-[38px] items-center rounded-lg px-4 py-2 text-xs font-semibold text-white shadow-sm"
+                      style={{ backgroundColor: localBrand.primaryColor }}
+                    >
+                      Primary CTA Preview
+                    </span>
+                    <span className="inline-flex min-h-[38px] items-center rounded-lg border border-[var(--ms-border-strong)] bg-[var(--ms-surface)] px-4 py-2 text-xs font-medium text-[var(--ms-text)]">
+                      Secondary Action
+                    </span>
+                  </div>
+
+                  <div className="mt-6 flex items-center justify-between gap-2 border-t border-[var(--ms-border)] pt-4 text-xs text-[var(--ms-text-muted)]">
+                    <span>
+                      Voice: <strong className="text-[var(--ms-text)]">{localBrand.voice}</strong>
+                    </span>
+                    <span className="font-mono">
+                      {localBrand.primaryColor.toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
       )}

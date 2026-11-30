@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Search,
   Plus,
   LayoutGrid,
   List,
@@ -12,7 +11,6 @@ import {
   Megaphone,
   LayoutTemplate,
   RefreshCw,
-  AlertCircle,
   CheckCircle2,
   RotateCcw,
 } from 'lucide-react';
@@ -40,6 +38,17 @@ import {
   listContentAssets,
   updateContentAsset,
 } from '../../services/contentAssets';
+import {
+  Badge,
+  BadgeVariant,
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  SearchInput,
+  Select,
+  WorkspacePageHeader,
+} from '../ui';
 import AssetPreviewDialog from './AssetPreviewDialog';
 import AssetFormDialog from './AssetFormDialog';
 
@@ -58,16 +67,16 @@ function getTypeIcon(type: AssetType) {
   }
 }
 
-function getStatusBadgeClass(status: AssetStatus) {
+function getStatusBadgeVariant(status: AssetStatus): BadgeVariant {
   switch (status) {
     case 'Published':
-      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      return 'success';
     case 'Ready':
-      return 'bg-sky-50 text-sky-700 border-sky-200';
+      return 'purple';
     case 'Review':
-      return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'warning';
     default:
-      return 'bg-slate-100 text-slate-700 border-slate-200';
+      return 'neutral';
   }
 }
 
@@ -276,67 +285,51 @@ export default function ContentLibrary() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900">Content Library</h1>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                isPersistentMode
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}
+      <WorkspacePageHeader
+        title="Content Library"
+        description="Your marketing creatives, briefs, and copy organized in one place."
+        isDemoMode={!isPersistentMode}
+        actions={
+          <>
+            <Link
+              to="/studio"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--ms-border-strong)] bg-[var(--ms-surface)] px-4 py-2 text-sm font-medium text-[var(--ms-text)] transition-colors hover:bg-[var(--ms-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
             >
-              {isPersistentMode ? 'Supabase Connected' : 'Demo Mode'}
-            </span>
-          </div>
-          <p className="mt-1 text-slate-600">
-            Your marketing creatives, organized in one place.
-          </p>
-        </div>
+              <Sparkles size={16} className="text-[var(--ms-gold-text)]" aria-hidden="true" />
+              AI Studio
+            </Link>
+            <Button
+              variant="primary"
+              disabled={!canModifyAssets || loading}
+              onClick={() => {
+                setEditingAsset(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Create asset
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/studio"
-            className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
-          >
-            <Sparkles size={16} className="text-[#C7A15A]" />
-            AI Studio
-          </Link>
-          <button
-            type="button"
-            disabled={!canModifyAssets || loading}
-            onClick={() => {
-              setEditingAsset(null);
-              setFormOpen(true);
-            }}
-            className="flex items-center gap-2 rounded-lg bg-[#171717] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus size={16} />
-            Create asset
-          </button>
-        </div>
-      </div>
-
-      {/* Mode / Permission / Feedback Banners */}
       {!isPersistentMode && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
+        <div className="rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] px-4 py-3 text-xs leading-relaxed text-[var(--ms-warning-text)]">
           Demo mode active: displaying sample assets. Changes stay in your current browser session and are not saved to Supabase.
         </div>
       )}
 
       {isPersistentMode && !loading && !workspaceId && !error && (
-        <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-4 text-sm text-[var(--ms-warning-text)] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold">No workspace linked to your profile yet</p>
-            <p className="text-xs text-amber-800">
+            <p className="mt-0.5 text-xs opacity-90">
               Complete onboarding or ask an administrator to assign your account to a workspace before saving content assets.
             </p>
           </div>
           <Link
             to="/onboarding"
-            className="inline-flex items-center justify-center rounded-lg bg-[#171717] px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+            className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#2A2A2A]"
           >
             Complete onboarding
           </Link>
@@ -344,88 +337,77 @@ export default function ContentLibrary() {
       )}
 
       {isPersistentMode && workspaceId && userRole === 'Viewer' && (
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-          You have <strong>Viewer</strong> access in this workspace. Creating, editing, and deleting assets require Editor, Admin, or Owner permissions.
+        <div className="rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] px-4 py-3 text-xs text-[var(--ms-text-secondary)]">
+          You have <strong className="text-[var(--ms-text)]">Viewer</strong> access in this workspace. Creating, editing, and deleting assets require Editor, Admin, or Owner permissions.
         </div>
       )}
 
       {feedback && (
         <div
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-center gap-2 rounded-xl border border-[var(--ms-success-border)] bg-[var(--ms-success-surface)] px-4 py-3 text-sm text-[var(--ms-success-text)]"
           role="status"
         >
-          <CheckCircle2 size={16} className="shrink-0" />
+          <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
           <span>{feedback}</span>
         </div>
       )}
 
       {error && (
-        <div
-          className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"
-          role="alert"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={loadWorkspaceAssets}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
-          >
-            <RefreshCw size={14} />
-            Retry
-          </button>
-        </div>
+        <ErrorBanner
+          message={error}
+          action={
+            <Button variant="secondary" size="sm" onClick={loadWorkspaceAssets}>
+              <RefreshCw size={14} aria-hidden="true" />
+              Retry
+            </Button>
+          }
+        />
       )}
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="text-sm text-slate-500">
-            Total assets {!isPersistentMode && <span className="text-xs">(Demo)</span>}
+      {/* Summary Metrics */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <Card className="p-5">
+          <h3 className="text-xs font-medium text-[var(--ms-text-muted)]">
+            Total assets {!isPersistentMode && <span>(Demo)</span>}
           </h3>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{summary.total}</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="text-sm text-slate-500">
-            Ready to publish {!isPersistentMode && <span className="text-xs">(Demo)</span>}
+          <p className="ms-tabular mt-1.5 font-display text-2xl font-bold text-[var(--ms-text)]">
+            {summary.total}
+          </p>
+        </Card>
+        <Card className="p-5">
+          <h3 className="text-xs font-medium text-[var(--ms-text-muted)]">
+            Ready to publish {!isPersistentMode && <span>(Demo)</span>}
           </h3>
-          <p className="mt-1 text-2xl font-bold text-emerald-600">
+          <p className="ms-tabular mt-1.5 font-display text-2xl font-bold text-[var(--ms-success-text)]">
             {summary.readyToPublish}
           </p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="text-sm text-slate-500">
-            Drafts {!isPersistentMode && <span className="text-xs">(Demo)</span>}
+        </Card>
+        <Card className="p-5">
+          <h3 className="text-xs font-medium text-[var(--ms-text-muted)]">
+            Drafts {!isPersistentMode && <span>(Demo)</span>}
           </h3>
-          <p className="mt-1 text-2xl font-bold text-slate-900">{summary.drafts}</p>
-        </div>
+          <p className="ms-tabular mt-1.5 font-display text-2xl font-bold text-[var(--ms-text)]">
+            {summary.drafts}
+          </p>
+        </Card>
       </div>
 
-      {/* Search, Filters, Sort & View Controls */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1 lg:max-w-sm">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            size={16}
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search assets..."
-            aria-label="Search assets"
-            className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-900 focus:border-[#C7A15A] focus:bg-white focus:outline-none"
-          />
-        </div>
+      {/* Filter & View Toolbar */}
+      <Card className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <SearchInput
+          containerClassName="flex-1 lg:max-w-sm"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search assets..."
+          aria-label="Search assets"
+        />
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
             aria-label="Filter by content type"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as 'All' | AssetType)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[130px]"
           >
             <option value="All">All types</option>
             {ASSET_TYPES.map((t) => (
@@ -433,13 +415,13 @@ export default function ContentLibrary() {
                 {t}
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
+          <Select
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as 'All' | AssetStatus)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[130px]"
           >
             <option value="All">All statuses</option>
             {ASSET_STATUSES.map((s) => (
@@ -447,106 +429,97 @@ export default function ContentLibrary() {
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
+          <Select
             aria-label="Sort assets"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as AssetSortOption)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[155px]"
           >
             <option value="recent">Recently updated</option>
             <option value="name">Name (A–Z)</option>
             <option value="type">Content type</option>
-          </select>
+          </Select>
 
-          <div className="flex items-center gap-1 rounded-lg border border-slate-200 p-0.5">
+          <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--ms-border)] bg-[var(--ms-surface-subtle)] p-1">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
               aria-pressed={viewMode === 'grid'}
-              className={`rounded-md p-1.5 ${
+              className={`inline-flex size-8 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] ${
                 viewMode === 'grid'
-                  ? 'bg-[#171717] text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#171717] text-white dark:bg-[#F8F7F4] dark:text-[#171717]'
+                  : 'text-[var(--ms-text-secondary)] hover:bg-[var(--ms-surface)] hover:text-[var(--ms-text)]'
               }`}
             >
-              <LayoutGrid size={16} />
+              <LayoutGrid size={16} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('list')}
               aria-label="List view"
               aria-pressed={viewMode === 'list'}
-              className={`rounded-md p-1.5 ${
+              className={`inline-flex size-8 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] ${
                 viewMode === 'list'
-                  ? 'bg-[#171717] text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#171717] text-white dark:bg-[#F8F7F4] dark:text-[#171717]'
+                  : 'text-[var(--ms-text-secondary)] hover:bg-[var(--ms-surface)] hover:text-[var(--ms-text)]'
               }`}
             >
-              <List size={16} />
+              <List size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
-      {/* Loading State */}
+      {/* Content */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, idx) => (
             <div
               key={idx}
-              className="animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+              className="animate-pulse overflow-hidden rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)]"
             >
-              <div className="h-40 bg-slate-100" />
+              <div className="h-36 bg-[var(--ms-surface-subtle)]" />
               <div className="space-y-2 p-4">
-                <div className="h-4 w-2/3 rounded bg-slate-200" />
-                <div className="h-3 w-1/2 rounded bg-slate-100" />
+                <div className="h-4 w-2/3 rounded bg-[var(--ms-border)]" />
+                <div className="h-3 w-1/2 rounded bg-[var(--ms-surface-subtle)]" />
               </div>
             </div>
           ))}
         </div>
       ) : filteredAssets.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <FileText size={32} className="mx-auto mb-3 text-slate-400" />
-          <h3 className="text-base font-semibold text-slate-900">
-            {hasActiveFilters ? 'No matching assets' : 'No content assets yet'}
-          </h3>
-          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-            {hasActiveFilters
+        <EmptyState
+          icon={FileText}
+          title={hasActiveFilters ? 'No matching assets' : 'No content assets yet'}
+          description={
+            hasActiveFilters
               ? 'No assets match your current search or filter selection.'
-              : 'Create your first marketing creative to store copy, briefs, and campaign concepts here.'}
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <RotateCcw size={15} />
+              : 'Create your first marketing creative to store copy, briefs, and campaign concepts here.'
+          }
+          action={
+            hasActiveFilters ? (
+              <Button variant="secondary" onClick={resetFilters}>
+                <RotateCcw size={15} aria-hidden="true" />
                 Reset filters
-              </button>
-            ) : (
-              canModifyAssets && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingAsset(null);
-                    setFormOpen(true);
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#171717] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-                >
-                  <Plus size={16} />
-                  Create asset
-                </button>
-              )
-            )}
-          </div>
-        </div>
+              </Button>
+            ) : canModifyAssets ? (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setEditingAsset(null);
+                  setFormOpen(true);
+                }}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Create asset
+              </Button>
+            ) : undefined
+          }
+        />
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredAssets.map((asset) => {
             const Icon = getTypeIcon(asset.type);
             return (
@@ -554,37 +527,40 @@ export default function ContentLibrary() {
                 key={asset.id}
                 type="button"
                 onClick={() => setSelectedAsset(asset)}
-                className="group overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
+                className="group flex flex-col overflow-hidden rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] text-left shadow-[var(--ms-shadow-subtle)] transition-colors hover:border-[var(--ms-border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
               >
-                <div className="flex h-40 flex-col items-center justify-center bg-[#F8F7F4] p-4 text-slate-500">
-                  <div className="mb-2 flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#C7A15A] shadow-sm">
-                    <Icon size={20} />
+                <div className="flex h-36 w-full flex-col items-center justify-center border-b border-[var(--ms-border)] bg-[var(--ms-canvas)] p-4">
+                  <div className="mb-2 flex size-10 items-center justify-center rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] text-[var(--ms-gold-text)] shadow-[var(--ms-shadow-subtle)] transition-transform group-hover:-translate-y-0.5">
+                    <Icon size={18} aria-hidden="true" />
                   </div>
-                  <span className="text-xs font-medium text-slate-600">{asset.type}</span>
-                  {asset.platform && (
-                    <span className="mt-0.5 text-[11px] text-slate-400">
-                      {asset.platform}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--ms-text-secondary)]">
+                    <span className="font-medium">{asset.type}</span>
+                    {asset.platform && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="text-[var(--ms-text-muted)]">{asset.platform}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
-                <div className="p-4">
-                  <h4 className="truncate font-semibold text-slate-900 group-hover:text-[#171717]">
-                    {asset.title}
-                  </h4>
-                  {asset.description && (
-                    <p className="mt-1 line-clamp-2 text-xs text-slate-500">
-                      {asset.description}
-                    </p>
-                  )}
-                  <div className="mt-3 flex items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-400">{asset.date || '—'}</span>
-                    <span
-                      className={`rounded-md border px-2 py-0.5 font-medium ${getStatusBadgeClass(
-                        asset.status
-                      )}`}
-                    >
-                      {asset.status}
+                <div className="flex w-full min-w-0 flex-1 flex-col justify-between p-4">
+                  <div className="min-w-0">
+                    <h3 className="truncate font-display text-sm font-semibold text-[var(--ms-text)]">
+                      {asset.title}
+                    </h3>
+                    {asset.description && (
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--ms-text-secondary)]">
+                        {asset.description}
+                      </p>
+                    )}
+                  </div>
+                  <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--ms-border)] pt-3 text-xs">
+                    <span className="ms-tabular text-[var(--ms-text-muted)]">
+                      {asset.date || '—'}
                     </span>
+                    <Badge variant={getStatusBadgeVariant(asset.status)}>
+                      {asset.status}
+                    </Badge>
                   </div>
                 </div>
               </button>
@@ -592,8 +568,8 @@ export default function ContentLibrary() {
           })}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="divide-y divide-slate-100">
+        <Card className="overflow-hidden">
+          <div className="divide-y divide-[var(--ms-border)]">
             {filteredAssets.map((asset) => {
               const Icon = getTypeIcon(asset.type);
               return (
@@ -601,38 +577,41 @@ export default function ContentLibrary() {
                   key={asset.id}
                   type="button"
                   onClick={() => setSelectedAsset(asset)}
-                  className="flex w-full flex-col gap-3 p-4 text-left transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C7A15A] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex w-full flex-col gap-3 p-4 text-left transition-colors hover:bg-[var(--ms-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ms-focus-ring)] sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8F7F4] text-[#C7A15A]">
-                      <Icon size={18} />
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ms-border)] bg-[var(--ms-canvas)] text-[var(--ms-gold-text)]">
+                      <Icon size={18} aria-hidden="true" />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="truncate font-semibold text-slate-900">{asset.title}</h4>
-                      <p className="truncate text-xs text-slate-500">
+                      <h3 className="truncate font-display text-sm font-semibold text-[var(--ms-text)]">
+                        {asset.title}
+                      </h3>
+                      <p className="mt-0.5 truncate text-xs text-[var(--ms-text-secondary)]">
                         {asset.description || asset.content || 'No description'}
                       </p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-3 text-xs sm:shrink-0">
-                    <span className="text-slate-500">{asset.type}</span>
+                    <span className="text-[var(--ms-text-secondary)]">{asset.type}</span>
                     {asset.platform && (
-                      <span className="text-slate-400">{asset.platform}</span>
+                      <span className="text-[var(--ms-text-muted)]">
+                        <span aria-hidden="true">· </span>
+                        {asset.platform}
+                      </span>
                     )}
-                    <span className="text-slate-400">{asset.date || '—'}</span>
-                    <span
-                      className={`rounded-md border px-2 py-0.5 font-medium ${getStatusBadgeClass(
-                        asset.status
-                      )}`}
-                    >
-                      {asset.status}
+                    <span className="ms-tabular text-[var(--ms-text-muted)]">
+                      {asset.date || '—'}
                     </span>
+                    <Badge variant={getStatusBadgeVariant(asset.status)}>
+                      {asset.status}
+                    </Badge>
                   </div>
                 </button>
               );
             })}
           </div>
-        </div>
+        </Card>
       )}
 
       {selectedAsset && (

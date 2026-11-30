@@ -6,12 +6,12 @@ export default function DemoCampaigns() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Megaphone className="size-4 text-[#8B6B2B]" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-[#171717]">
+          <Megaphone className="size-4 text-[var(--ms-purple-text)]" aria-hidden="true" />
+          <h3 className="text-sm font-semibold text-[var(--ms-text)]">
             Sample campaign tracker
           </h3>
         </div>
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#525252]">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--ms-text-muted)]">
           Sample campaign information · Illustrative only
         </span>
       </div>
@@ -23,15 +23,15 @@ export default function DemoCampaigns() {
           return (
             <article
               key={campaign.id}
-              className="flex flex-col justify-between rounded-xl border border-[#E7E5E4] bg-white p-5"
+              className="flex flex-col justify-between rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] p-5"
             >
               <div>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h4 className="font-display text-base font-semibold text-[#171717]">
+                    <h4 className="font-display text-base font-semibold text-[var(--ms-text)]">
                       {campaign.name}
                     </h4>
-                    <p className="mt-1 text-xs text-[#525252]">
+                    <p className="mt-1 text-xs text-[var(--ms-text-secondary)]">
                       Channel: {campaign.channel}
                     </p>
                   </div>
@@ -40,7 +40,7 @@ export default function DemoCampaigns() {
                     className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium ${
                       isActive
                         ? 'border-emerald-200 bg-emerald-50 text-[#047857]'
-                        : 'border-[#C7A15A]/40 bg-[#C7A15A]/10 text-[#8B6B2B]'
+                        : 'border-[#7655C9]/25 bg-[var(--ms-lavender-soft)] text-[var(--ms-purple-text)]'
                     }`}
                   >
                     {isActive ? (
@@ -54,8 +54,10 @@ export default function DemoCampaigns() {
 
                 <div className="mt-5">
                   <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-[#525252]">Sample completion</span>
-                    <span className="font-mono tabular-nums text-[#171717]">
+                    <span className="text-[var(--ms-text-secondary)]">
+                      Sample completion
+                    </span>
+                    <span className="ms-tabular font-mono text-[var(--ms-text)]">
                       {campaign.progress}%
                     </span>
                   </div>
@@ -66,18 +68,18 @@ export default function DemoCampaigns() {
                     aria-valuenow={campaign.progress}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#F1EFEA]"
+                    className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[var(--ms-surface-subtle)]"
                   >
                     <div
                       className={`h-full rounded-full ${
-                        isActive ? 'bg-[#10B981]' : 'bg-[#C7A15A]'
+                        isActive ? 'bg-[#10B981]' : 'bg-[#7655C9]'
                       } ${campaign.progressWidthClass}`}
                     />
                   </div>
                 </div>
               </div>
 
-              <p className="mt-4 border-t border-[#E7E5E4] pt-3 text-xs text-[#525252]">
+              <p className="mt-4 border-t border-[var(--ms-border)] pt-3 text-xs text-[var(--ms-text-secondary)]">
                 {campaign.sampleNote}
               </p>
             </article>

@@ -76,22 +76,26 @@ export default function FinalCTASection() {
     <section
       ref={sectionRef}
       aria-labelledby="final-cta-heading"
-      className="border-t border-neutral-800 bg-[#171717] py-16 text-[#F8F7F4] sm:py-20 lg:py-24"
+      className="relative overflow-hidden border-t border-neutral-800 bg-[#171717] py-16 text-[#F8F7F4] sm:py-20 lg:py-24"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(118,85,201,0.16),transparent_65%)]"
+      />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
           className={`mx-auto max-w-[700px] text-center ${
             reducedMotion ? '' : 'transition-[opacity,transform] duration-500 ease-out'
           } ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0'}`}
         >
-          <p className="inline-flex items-center justify-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#C7A15A]">
-            <Sparkles className="size-3.5" aria-hidden="true" />
+          <p className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#7655C9]/40 bg-[#7655C9]/15 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E9E2FA]">
+            <Sparkles className="size-3.5 text-[#C7A15A]" aria-hidden="true" />
             <span>READY TO GET STARTED?</span>
           </p>
 
           <h2
             id="final-cta-heading"
-            className="mt-4 font-display text-[clamp(1.875rem,3.6vw,2.75rem)] font-bold leading-[1.12] tracking-tight text-[#F8F7F4]"
+            className="mt-5 font-display text-[clamp(1.875rem,3.6vw,2.75rem)] font-bold leading-[1.12] tracking-tight text-[#F8F7F4]"
           >
             Ready to transform your marketing?
           </h2>
@@ -104,7 +108,7 @@ export default function FinalCTASection() {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
             <Link
               to="/signup"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#C7A15A] px-6 py-3 text-sm font-semibold text-[#171717] transition-colors hover:bg-[#D5B26E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F8F7F4] sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#7655C9] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#6242B6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9E2FA] sm:w-auto"
             >
               <span>Get Started</span>
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -113,7 +117,7 @@ export default function FinalCTASection() {
             <a
               href="#demo"
               onClick={handleExploreDemoClick}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/25 bg-transparent px-6 py-3 text-sm font-semibold text-[#F8F7F4] transition-colors hover:border-white/50 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C7A15A] sm:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-white/25 bg-transparent px-6 py-3 text-sm font-semibold text-[#F8F7F4] transition-colors hover:border-[#E9E2FA]/50 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9E2FA] sm:w-auto"
             >
               Explore Demo
             </a>

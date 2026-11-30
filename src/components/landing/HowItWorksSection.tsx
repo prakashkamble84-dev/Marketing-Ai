@@ -81,23 +81,24 @@ export default function HowItWorksSection() {
       ref={sectionRef}
       id="how-it-works"
       aria-labelledby="how-it-works-heading"
-      className="scroll-mt-20 border-t border-[#E7E5E4] bg-[#F8F7F4] py-16 sm:py-20 lg:py-24"
+      className="scroll-mt-20 border-t border-[var(--ms-border)] bg-[var(--ms-surface)] py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#8B6B2B]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ms-purple-text)]">
             HOW IT WORKS
           </p>
 
           <h2
             id="how-it-works-heading"
-            className="mt-3 font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-tight text-[#171717]"
+            className="mt-3 font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-tight text-[var(--ms-text)]"
           >
             From brand setup to marketing growth.
           </h2>
 
-          <p className="mt-4 text-base leading-relaxed text-[#525252] sm:text-lg">
-            Three simple steps to bring your marketing workflow together.
+          <p className="mt-4 text-base leading-relaxed text-[var(--ms-text-secondary)] sm:text-lg">
+            Three structured steps to bring your brand context, AI drafting, and
+            campaign workflow together.
           </p>
         </div>
 
@@ -129,44 +130,44 @@ export default function HowItWorksSection() {
                 {!isLastStep && (
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-11 -right-6 hidden h-px w-6 bg-[#D6D3D1] lg:block"
+                    className="pointer-events-none absolute top-11 -right-6 hidden h-px w-6 bg-[#7655C9]/30 lg:block"
                   />
                 )}
 
-                <article className="flex w-full flex-col rounded-2xl border border-[#E7E5E4] bg-white p-6 transition-[border-color,box-shadow] duration-200 hover:border-[#C7A15A]/60 hover:shadow-[0_14px_34px_-18px_rgba(23,23,23,0.14)] sm:p-7">
+                <article className="flex w-full flex-col rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-canvas)] p-6 transition-[border-color,box-shadow] duration-200 hover:border-[#7655C9]/45 hover:shadow-[0_14px_34px_-18px_rgba(23,23,23,0.14)] sm:p-7">
                   <div className="flex items-center justify-between gap-4">
-                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#C7A15A]/30 bg-[#C7A15A]/10 text-[#8B6B2B]">
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#7655C9]/20 bg-[var(--ms-lavender-soft)] text-[var(--ms-purple-text)]">
                       {renderStepIcon(step.icon)}
                     </div>
 
-                    <span className="font-mono text-xs font-semibold tracking-[0.16em] text-[#8B6B2B] tabular-nums">
+                    <span className="ms-tabular font-mono text-xs font-semibold tracking-[0.16em] text-[var(--ms-gold-text)]">
                       <span className="sr-only">Step </span>
                       {step.stepNumber}
                     </span>
                   </div>
 
-                  <h3 className="mt-6 font-display text-xl font-semibold tracking-tight text-[#171717]">
+                  <h3 className="mt-6 font-display text-xl font-semibold tracking-tight text-[var(--ms-text)]">
                     {step.title}
                   </h3>
 
-                  <p className="mt-2.5 text-sm leading-relaxed text-[#525252]">
+                  <p className="mt-2.5 text-sm leading-relaxed text-[var(--ms-text-secondary)]">
                     {step.description}
                   </p>
 
                   <ul
-                    className={`mt-6 border-t border-[#E7E5E4] pt-2 ${
+                    className={`mt-6 border-t border-[var(--ms-border)] pt-2 ${
                       isLastStep
-                        ? 'divide-y divide-[#F1EFEA] md:grid md:grid-cols-3 md:gap-4 md:divide-y-0 md:pt-4 lg:block lg:divide-y lg:pt-2'
-                        : 'divide-y divide-[#F1EFEA]'
+                        ? 'divide-y divide-[var(--ms-border)] md:grid md:grid-cols-3 md:gap-4 md:divide-y-0 md:pt-4 lg:block lg:divide-y lg:pt-2'
+                        : 'divide-y divide-[var(--ms-border)]'
                     }`}
                   >
                     {step.points.map((point) => (
                       <li
                         key={point}
-                        className="flex items-start gap-2.5 py-2.5 text-sm leading-snug text-[#171717]"
+                        className="flex items-start gap-2.5 py-2.5 text-sm leading-snug text-[var(--ms-text)]"
                       >
                         <Check
-                          className="mt-0.5 size-4 shrink-0 text-[#8B6B2B]"
+                          className="mt-0.5 size-4 shrink-0 text-[var(--ms-purple-text)]"
                           aria-hidden="true"
                         />
                         <span>{point}</span>

@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Search,
   Plus,
   LayoutGrid,
   List,
   Calendar,
-  AlertCircle,
   CheckCircle2,
   RefreshCw,
   RotateCcw,
@@ -37,21 +35,32 @@ import {
   filterAndSortCampaigns,
   isValidStatusTransition,
 } from '../../utils/campaignUtils';
+import {
+  Badge,
+  BadgeVariant,
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  SearchInput,
+  Select,
+  WorkspacePageHeader,
+} from '../ui';
 import CreateCampaignDialog from './CreateCampaignDialog';
 import CampaignDetailsDialog from './CampaignDetailsDialog';
 
-function getStatusBadgeClass(status: CampaignStatus) {
+function getStatusBadgeVariant(status: CampaignStatus): BadgeVariant {
   switch (status) {
     case 'Active':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-700';
+      return 'success';
     case 'Scheduled':
-      return 'border-sky-200 bg-sky-50 text-sky-700';
+      return 'purple';
     case 'Paused':
-      return 'border-amber-200 bg-amber-50 text-amber-800';
+      return 'warning';
     case 'Completed':
-      return 'border-slate-300 bg-slate-100 text-slate-700';
+      return 'neutral';
     default:
-      return 'border-[#C7A15A]/40 bg-[#C7A15A]/10 text-slate-900';
+      return 'gold';
   }
 }
 
@@ -301,65 +310,51 @@ export default function CampaignManager() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900">Campaigns</h1>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                isPersistentMode
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}
+      <WorkspacePageHeader
+        title="Campaigns"
+        description="Plan, organize, and track your marketing campaigns across channels."
+        isDemoMode={!isPersistentMode}
+        actions={
+          <>
+            <Link
+              to="/calendar"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--ms-border-strong)] bg-[var(--ms-surface)] px-4 py-2 text-sm font-medium text-[var(--ms-text)] transition-colors hover:bg-[var(--ms-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
             >
-              {isPersistentMode ? 'Supabase Connected' : 'Demo Mode'}
-            </span>
-          </div>
-          <p className="mt-1 text-slate-600">
-            Plan, organize, and track your marketing campaigns.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={!canModifyCampaigns || loading}
-            onClick={() => {
-              setEditingCampaign(null);
-              setIsFormOpen(true);
-            }}
-            className="flex items-center gap-2 rounded-lg bg-[#171717] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus size={16} /> Create campaign
-          </button>
-          <Link
-            to="/calendar"
-            className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
-          >
-            <Calendar size={16} />
-            View calendar
-          </Link>
-        </div>
-      </div>
+              <Calendar size={16} aria-hidden="true" />
+              View calendar
+            </Link>
+            <Button
+              variant="primary"
+              disabled={!canModifyCampaigns || loading}
+              onClick={() => {
+                setEditingCampaign(null);
+                setIsFormOpen(true);
+              }}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Create campaign
+            </Button>
+          </>
+        }
+      />
 
-      {/* Mode / Permission / Feedback Banners */}
       {!isPersistentMode && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
+        <div className="rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] px-4 py-3 text-xs leading-relaxed text-[var(--ms-warning-text)]">
           Demo mode active: displaying sample campaigns. Changes stay in your current browser session and are not saved to Supabase.
         </div>
       )}
 
       {isPersistentMode && !loading && !workspaceId && !error && (
-        <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-4 text-sm text-[var(--ms-warning-text)] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold">No workspace linked to your profile yet</p>
-            <p className="text-xs text-amber-800">
+            <p className="mt-0.5 text-xs opacity-90">
               Complete onboarding or ask an administrator to assign your account to a workspace before saving campaigns.
             </p>
           </div>
           <Link
             to="/onboarding"
-            className="inline-flex items-center justify-center rounded-lg bg-[#171717] px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+            className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#2A2A2A]"
           >
             Complete onboarding
           </Link>
@@ -367,86 +362,70 @@ export default function CampaignManager() {
       )}
 
       {isPersistentMode && workspaceId && userRole === 'Viewer' && (
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-          You have <strong>Viewer</strong> access in this workspace. Creating, editing, and deleting campaigns require Editor, Admin, or Owner permissions.
+        <div className="rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] px-4 py-3 text-xs text-[var(--ms-text-secondary)]">
+          You have <strong className="text-[var(--ms-text)]">Viewer</strong> access in this workspace. Creating, editing, and deleting campaigns require Editor, Admin, or Owner permissions.
         </div>
       )}
 
       {feedback && (
         <div
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-center gap-2 rounded-xl border border-[var(--ms-success-border)] bg-[var(--ms-success-surface)] px-4 py-3 text-sm text-[var(--ms-success-text)]"
           role="status"
         >
-          <CheckCircle2 size={16} className="shrink-0" />
+          <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
           <span>{feedback}</span>
         </div>
       )}
 
       {error && (
-        <div
-          className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"
-          role="alert"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={loadCampaigns}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
-          >
-            <RefreshCw size={14} />
-            Retry
-          </button>
-        </div>
+        <ErrorBanner
+          message={error}
+          action={
+            <Button variant="secondary" size="sm" onClick={loadCampaigns}>
+              <RefreshCw size={14} aria-hidden="true" />
+              Retry
+            </Button>
+          }
+        />
       )}
 
-      {/* Summary */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+      {/* Summary Strip */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { label: 'Total campaigns', value: summary.total },
-          { label: 'Active campaigns', value: summary.active },
-          { label: 'Draft campaigns', value: summary.draft },
-          { label: 'Completed campaigns', value: summary.completed },
+          { label: 'Total campaigns', value: summary.total, accent: 'text-[var(--ms-text)]' },
+          { label: 'Active campaigns', value: summary.active, accent: 'text-[var(--ms-success-text)]' },
+          { label: 'Draft campaigns', value: summary.draft, accent: 'text-[var(--ms-text)]' },
+          { label: 'Completed campaigns', value: summary.completed, accent: 'text-[var(--ms-text)]' },
         ].map((card) => (
-          <div
-            key={card.label}
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <h3 className="text-sm text-slate-500">
-              {card.label} {!isPersistentMode && <span className="text-xs">(Demo)</span>}
+          <Card key={card.label} className="p-5">
+            <h3 className="text-xs font-medium text-[var(--ms-text-muted)]">
+              {card.label} {!isPersistentMode && <span>(Demo)</span>}
             </h3>
-            <p className="mt-1 text-2xl font-bold text-slate-900">{card.value}</p>
-          </div>
+            <p className={`ms-tabular mt-1.5 font-display text-2xl font-bold ${card.accent}`}>
+              {card.value}
+            </p>
+          </Card>
         ))}
       </div>
 
-      {/* Toolbar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1 lg:max-w-sm">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            size={16}
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search campaigns..."
-            aria-label="Search campaigns"
-            className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-900 focus:border-[#C7A15A] focus:bg-white focus:outline-none"
-          />
-        </div>
+      {/* Filter Toolbar */}
+      <Card className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <SearchInput
+          containerClassName="flex-1 lg:max-w-sm"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search campaigns..."
+          aria-label="Search campaigns"
+        />
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) =>
               setStatusFilter(e.target.value as 'All' | CampaignStatus)
             }
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[130px]"
           >
             <option value="All">All statuses</option>
             {CAMPAIGN_STATUSES.map((s) => (
@@ -454,13 +433,13 @@ export default function CampaignManager() {
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
+          <Select
             aria-label="Filter by channel"
             value={channelFilter}
             onChange={(e) => setChannelFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[135px]"
           >
             <option value="All">All channels</option>
             {CAMPAIGN_CHANNELS.map((c) => (
@@ -468,139 +447,131 @@ export default function CampaignManager() {
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
+          <Select
             aria-label="Sort campaigns"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as CampaignSortOption)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[155px]"
           >
             <option value="recent">Recently updated</option>
             <option value="name">Name (A–Z)</option>
             <option value="startDate">Start date</option>
-          </select>
+          </Select>
 
-          <div className="flex items-center gap-1 rounded-lg border border-slate-200 p-0.5">
+          <div className="inline-flex items-center gap-1 rounded-lg border border-[var(--ms-border)] bg-[var(--ms-surface-subtle)] p-1">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
               aria-pressed={viewMode === 'grid'}
-              className={`rounded-md p-1.5 ${
+              className={`inline-flex size-8 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] ${
                 viewMode === 'grid'
-                  ? 'bg-[#171717] text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#171717] text-white dark:bg-[#F8F7F4] dark:text-[#171717]'
+                  : 'text-[var(--ms-text-secondary)] hover:bg-[var(--ms-surface)] hover:text-[var(--ms-text)]'
               }`}
             >
-              <LayoutGrid size={16} />
+              <LayoutGrid size={16} aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setViewMode('list')}
               aria-label="List view"
               aria-pressed={viewMode === 'list'}
-              className={`rounded-md p-1.5 ${
+              className={`inline-flex size-8 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] ${
                 viewMode === 'list'
-                  ? 'bg-[#171717] text-white'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  ? 'bg-[#171717] text-white dark:bg-[#F8F7F4] dark:text-[#171717]'
+                  : 'text-[var(--ms-text-secondary)] hover:bg-[var(--ms-surface)] hover:text-[var(--ms-text)]'
               }`}
             >
-              <List size={16} />
+              <List size={16} aria-hidden="true" />
             </button>
           </div>
         </div>
-      </div>
+      </Card>
 
-      {/* Loading / Empty / Content */}
+      {/* Content */}
       {loading ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 3 }).map((_, idx) => (
             <div
               key={idx}
-              className="animate-pulse rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="animate-pulse rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] p-5"
             >
-              <div className="h-5 w-2/3 rounded bg-slate-200" />
-              <div className="mt-3 h-3 w-full rounded bg-slate-100" />
-              <div className="mt-2 h-3 w-4/5 rounded bg-slate-100" />
+              <div className="h-5 w-2/3 rounded bg-[var(--ms-border)]" />
+              <div className="mt-3 h-3 w-full rounded bg-[var(--ms-surface-subtle)]" />
+              <div className="mt-2 h-3 w-4/5 rounded bg-[var(--ms-surface-subtle)]" />
             </div>
           ))}
         </div>
       ) : filteredCampaigns.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <Megaphone size={32} className="mx-auto mb-3 text-slate-400" />
-          <h3 className="text-base font-semibold text-slate-900">
-            {hasActiveFilters ? 'No matching campaigns' : 'No campaigns yet'}
-          </h3>
-          <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-            {hasActiveFilters
+        <EmptyState
+          icon={Megaphone}
+          title={hasActiveFilters ? 'No matching campaigns' : 'No campaigns yet'}
+          description={
+            hasActiveFilters
               ? 'No campaigns match your current search or filter selection.'
-              : 'Create your first campaign to organize objectives, channels, and timelines.'}
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            {hasActiveFilters ? (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-              >
-                <RotateCcw size={15} />
+              : 'Create your first campaign to organize objectives, channels, and timelines.'
+          }
+          action={
+            hasActiveFilters ? (
+              <Button variant="secondary" onClick={resetFilters}>
+                <RotateCcw size={15} aria-hidden="true" />
                 Reset filters
-              </button>
-            ) : (
-              canModifyCampaigns && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingCampaign(null);
-                    setIsFormOpen(true);
-                  }}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#171717] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-                >
-                  <Plus size={16} />
-                  Create campaign
-                </button>
-              )
-            )}
-          </div>
-        </div>
+              </Button>
+            ) : canModifyCampaigns ? (
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setEditingCampaign(null);
+                  setIsFormOpen(true);
+                }}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Create campaign
+              </Button>
+            ) : undefined
+          }
+        />
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {filteredCampaigns.map((campaign) => (
             <button
               key={campaign.id}
               type="button"
               onClick={() => setSelectedCampaign(campaign)}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-shadow hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
+              className="flex flex-col justify-between rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] p-5 text-left shadow-[var(--ms-shadow-subtle)] transition-colors hover:border-[var(--ms-border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="text-lg font-semibold text-slate-900">
+              <div className="w-full min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="truncate font-display text-base font-semibold text-[var(--ms-text)]">
                     {campaign.name}
                   </h3>
-                  <span
-                    className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusBadgeClass(
-                      campaign.status
-                    )}`}
-                  >
+                  <Badge variant={getStatusBadgeVariant(campaign.status)}>
                     {campaign.status}
-                  </span>
+                  </Badge>
                 </div>
-                <p className="mt-1 text-xs font-medium text-[#C7A15A]">
+                <p className="mt-1.5 text-xs font-medium text-[var(--ms-gold-text)]">
                   Objective: {campaign.objective}
+                  {campaign.budget !== null && (
+                    <span className="ms-tabular text-[var(--ms-text-muted)]">
+                      {' · '}Budget ${campaign.budget.toLocaleString()}
+                    </span>
+                  )}
                 </p>
-                <p className="mt-2 line-clamp-2 text-sm text-slate-500">
+                <p className="mt-2.5 line-clamp-2 text-sm leading-relaxed text-[var(--ms-text-secondary)]">
                   {campaign.description || 'No description added.'}
                 </p>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                <span>
+              <div className="mt-4 flex w-full flex-wrap items-center justify-between gap-2 border-t border-[var(--ms-border)] pt-3 text-xs text-[var(--ms-text-muted)]">
+                <span className="truncate">
                   {campaign.channels.length
                     ? campaign.channels.join(', ')
                     : 'No channels'}
                 </span>
-                <span>
+                <span className="ms-tabular shrink-0">
                   {campaign.startDate
                     ? `${campaign.startDate}${campaign.endDate ? ` → ${campaign.endDate}` : ''}`
                     : 'Unscheduled'}
@@ -610,42 +581,42 @@ export default function CampaignManager() {
           ))}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="divide-y divide-slate-100">
+        <Card className="overflow-hidden">
+          <div className="divide-y divide-[var(--ms-border)]">
             {filteredCampaigns.map((campaign) => (
               <button
                 key={campaign.id}
                 type="button"
                 onClick={() => setSelectedCampaign(campaign)}
-                className="flex w-full flex-col gap-3 p-4 text-left transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#C7A15A] sm:flex-row sm:items-center sm:justify-between"
+                className="flex w-full flex-col gap-3 p-4 text-left transition-colors hover:bg-[var(--ms-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--ms-focus-ring)] sm:flex-row sm:items-center sm:justify-between"
               >
                 <div className="min-w-0">
-                  <h3 className="truncate font-semibold text-slate-900">
+                  <h3 className="truncate font-display text-sm font-semibold text-[var(--ms-text)]">
                     {campaign.name}
                   </h3>
-                  <p className="truncate text-xs text-slate-500">
-                    {campaign.objective} · {campaign.description || 'No description'}
+                  <p className="mt-0.5 truncate text-xs text-[var(--ms-text-secondary)]">
+                    {campaign.objective}
+                    {campaign.budget !== null &&
+                      ` · $${campaign.budget.toLocaleString()}`}
+                    {' · '}
+                    {campaign.description || 'No description'}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-xs sm:shrink-0">
-                  <span className="text-slate-500">
+                  <span className="text-[var(--ms-text-secondary)]">
                     {campaign.channels.join(', ') || 'No channels'}
                   </span>
-                  <span className="text-slate-400">
+                  <span className="ms-tabular text-[var(--ms-text-muted)]">
                     {campaign.startDate || 'Unscheduled'}
                   </span>
-                  <span
-                    className={`rounded-md border px-2 py-0.5 font-medium ${getStatusBadgeClass(
-                      campaign.status
-                    )}`}
-                  >
+                  <Badge variant={getStatusBadgeVariant(campaign.status)}>
                     {campaign.status}
-                  </span>
+                  </Badge>
                 </div>
               </button>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {selectedCampaign && (

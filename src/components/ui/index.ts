@@ -44,3 +44,6 @@ export { TabList, TabTrigger } from './Tabs';
 export type { TabTriggerProps } from './Tabs';
 
 export { EmptyState, ErrorBanner, LoadingState } from './StateFeedback';
+
+export { WorkspacePageHeader } from './WorkspacePageHeader';
+export type { WorkspacePageHeaderProps } from './WorkspacePageHeader';

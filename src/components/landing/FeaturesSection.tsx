@@ -92,22 +92,22 @@ export default function FeaturesSection() {
       ref={sectionRef}
       id="features"
       aria-labelledby="features-heading"
-      className="scroll-mt-20 border-t border-[#E7E5E4] bg-[#F8F7F4] py-16 sm:py-20 lg:py-24"
+      className="scroll-mt-20 border-t border-[var(--ms-border)] bg-[var(--ms-canvas)] py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#8B6B2B]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ms-purple-text)]">
             PLATFORM CAPABILITIES
           </p>
 
           <h2
             id="features-heading"
-            className="mt-3 font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-tight text-[#171717]"
+            className="mt-3 font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-tight text-[var(--ms-text)]"
           >
             Everything your marketing team needs in one workspace.
           </h2>
 
-          <p className="mt-4 text-base leading-relaxed text-[#525252] sm:text-lg">
+          <p className="mt-4 text-base leading-relaxed text-[var(--ms-text-secondary)] sm:text-lg">
             From AI-assisted content generation to campaign execution,
             scheduling, and analytics — every workflow stays connected.
           </p>
@@ -136,30 +136,30 @@ export default function FeaturesSection() {
                     : 'translate-y-3 opacity-0'
                 }`}
               >
-                <article className="flex w-full flex-col justify-between rounded-2xl border border-[#E7E5E4] bg-white p-6 transition-[border-color,box-shadow] duration-200 hover:border-[#C7A15A]/60 hover:shadow-[0_14px_34px_-18px_rgba(23,23,23,0.14)] sm:p-7">
+                <article className="flex w-full flex-col justify-between rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-surface)] p-6 transition-[border-color,box-shadow] duration-200 hover:border-[#7655C9]/45 hover:shadow-[0_14px_34px_-18px_rgba(23,23,23,0.14)] sm:p-7">
                   <div>
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#C7A15A]/30 bg-[#C7A15A]/10 text-[#8B6B2B]">
+                      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#7655C9]/20 bg-[var(--ms-lavender-soft)] text-[var(--ms-purple-text)]">
                         {renderFeatureIcon(feature.icon)}
                       </div>
 
-                      <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-medium uppercase tracking-wider text-[#525252]">
+                      <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--ms-text-muted)]">
                         {feature.moduleLabel}
                       </span>
                     </div>
 
-                    <h3 className="mt-6 font-display text-lg font-semibold tracking-tight text-[#171717] sm:text-xl">
+                    <h3 className="mt-6 font-display text-lg font-semibold tracking-tight text-[var(--ms-text)] sm:text-xl">
                       {feature.title}
                     </h3>
 
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#525252]">
+                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--ms-text-secondary)]">
                       {feature.description}
                     </p>
                   </div>
 
-                  <div className="mt-6 flex items-center gap-2 border-t border-[#E7E5E4] pt-4 text-xs font-medium text-[#171717]">
+                  <div className="mt-6 flex items-center gap-2 border-t border-[var(--ms-border)] pt-4 text-xs font-medium text-[var(--ms-text)]">
                     <Check
-                      className="size-4 shrink-0 text-[#8B6B2B]"
+                      className="size-4 shrink-0 text-[var(--ms-purple-text)]"
                       aria-hidden="true"
                     />
                     <span>{feature.highlight}</span>

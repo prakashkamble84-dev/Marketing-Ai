@@ -37,11 +37,11 @@ function renderStatusIcon(status: DemoAssetStatus) {
 function renderAssetTypeIcon(type: string) {
   switch (type) {
     case 'Social Carousel':
-      return <Layers className="size-4 text-[#8B6B2B]" aria-hidden="true" />;
+      return <Layers className="size-4 text-[var(--ms-purple-text)]" aria-hidden="true" />;
     case 'Email Digest':
-      return <Mail className="size-4 text-[#8B6B2B]" aria-hidden="true" />;
+      return <Mail className="size-4 text-[var(--ms-purple-text)]" aria-hidden="true" />;
     default:
-      return <FileText className="size-4 text-[#8B6B2B]" aria-hidden="true" />;
+      return <FileText className="size-4 text-[var(--ms-purple-text)]" aria-hidden="true" />;
   }
 }
 
@@ -50,12 +50,12 @@ export default function DemoContentLibrary() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <FolderOpen className="size-4 text-[#8B6B2B]" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-[#171717]">
+          <FolderOpen className="size-4 text-[var(--ms-purple-text)]" aria-hidden="true" />
+          <h3 className="text-sm font-semibold text-[var(--ms-text)]">
             Sample content library
           </h3>
         </div>
-        <span className="font-mono text-[11px] uppercase tracking-wider text-[#525252]">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--ms-text-muted)]">
           Sample workspace assets · 4 items
         </span>
       </div>
@@ -64,10 +64,10 @@ export default function DemoContentLibrary() {
         {DEMO_CONTENT_LIBRARY_ITEMS.map((item) => (
           <article
             key={item.id}
-            className="flex flex-col justify-between rounded-xl border border-[#E7E5E4] bg-white p-5"
+            className="flex flex-col justify-between rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] p-5"
           >
             <div className="flex items-start justify-between gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[#C7A15A]/30 bg-[#C7A15A]/10">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[#7655C9]/20 bg-[var(--ms-lavender-soft)]">
                 {renderAssetTypeIcon(item.type)}
               </div>
 
@@ -82,10 +82,10 @@ export default function DemoContentLibrary() {
             </div>
 
             <div className="mt-4">
-              <h4 className="font-display text-base font-semibold text-[#171717]">
+              <h4 className="font-display text-base font-semibold text-[var(--ms-text)]">
                 {item.title}
               </h4>
-              <p className="mt-1 text-xs text-[#525252]">
+              <p className="mt-1 text-xs text-[var(--ms-text-secondary)]">
                 {item.type} · {item.updatedAt}
               </p>
             </div>

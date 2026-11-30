@@ -5,8 +5,10 @@ import {
   ArrowRight,
   BarChart3,
   Megaphone,
-  AlertCircle,
   RefreshCw,
+  Palette,
+  Video,
+  Plus,
 } from 'lucide-react';
 import {
   LineChart,
@@ -31,6 +33,19 @@ import { CalendarEvent } from '../../types/calendarEvent';
 import { Campaign } from '../../types/campaign';
 import { ContentAsset } from '../../types/contentAsset';
 import { resolveModuleDataMode } from '../../utils/appMode';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  ErrorBanner,
+  StatusIndicator,
+  WorkspacePageHeader,
+} from '../ui';
 import PreviewDialog from './PreviewDialog';
 
 const DEMO_TREND_DATA = Array.from({ length: 30 }, (_, i) => ({
@@ -45,39 +60,46 @@ const DEMO_RECENT_ASSETS = [
     title: 'Skincare Summer',
     type: 'Ad Creative',
     status: 'Published',
-    bg: 'bg-emerald-50',
   },
   {
     id: 'demo-ov-2',
     title: 'Tech Launch',
     type: 'Banner',
     status: 'Review',
-    bg: 'bg-amber-50',
   },
   {
     id: 'demo-ov-3',
     title: 'Coffee Promo',
     type: 'Social Post',
     status: 'Published',
-    bg: 'bg-sky-50',
   },
   {
     id: 'demo-ov-4',
     title: 'Spring Fashion',
     type: 'Email',
     status: 'Published',
-    bg: 'bg-rose-50',
   },
 ];
 
-const CARD_BACKGROUNDS = [
-  'bg-emerald-50',
-  'bg-amber-50',
-  'bg-sky-50',
-  'bg-rose-50',
+const QUICK_CREATE_OPTIONS = [
+  {
+    label: 'Social post',
+    description: 'Draft captions and campaign hooks tailored to your voice.',
+    icon: FileText,
+  },
+  {
+    label: 'AI video',
+    description: 'Outline short-form scripts, scenes, and talking points.',
+    icon: Video,
+  },
+  {
+    label: 'Product visuals',
+    description: 'Generate creative concepts for product launches.',
+    icon: Palette,
+  },
 ];
 
-const StatCard = ({
+function StatCard({
   title,
   value,
   icon: Icon,
@@ -85,55 +107,73 @@ const StatCard = ({
 }: {
   title: string;
   value: string;
-  icon: any;
+  icon: typeof FileText;
   trend?: string;
-}) => (
-  <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-    <div className="mb-3 flex items-center gap-3">
-      <div className="rounded-lg bg-slate-100 p-2 text-[#C7A15A]">
-        <Icon className="size-5" />
+}) {
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-medium text-[var(--ms-text-muted)]">
+          {title}
+        </span>
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-[var(--ms-border)] bg-[var(--ms-surface-subtle)] text-[var(--ms-gold-text)]">
+          <Icon className="size-4" aria-hidden="true" />
+        </div>
       </div>
-      <span className="text-sm font-medium text-slate-600">{title}</span>
-    </div>
-    <div className="flex items-baseline gap-2">
-      <span className="text-2xl font-bold text-slate-900">{value}</span>
-      {trend && (
-        <span className="text-xs font-medium text-emerald-600">{trend}</span>
-      )}
-    </div>
-  </div>
-);
+      <div className="mt-3 flex items-baseline gap-2.5">
+        <span className="ms-tabular font-display text-2xl font-bold tracking-tight text-[var(--ms-text)]">
+          {value}
+        </span>
+        {trend && (
+          <span className="ms-tabular text-xs font-semibold text-[var(--ms-success-text)]">
+            {trend}
+          </span>
+        )}
+      </div>
+    </Card>
+  );
+}
 
-const AssetCard = ({
+function AssetCard({
   title,
   type,
   status,
-  bg,
   onClick,
 }: {
   title: string;
   type: string;
   status: string;
-  bg: string;
   onClick: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="w-full overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-sm transition-shadow hover:shadow-md"
-  >
-    <div className={`flex h-40 items-center justify-center ${bg}`}>
-      <FileText size={40} className="text-slate-400" />
-    </div>
-    <div className="p-4">
-      <h4 className="mb-1 truncate font-semibold text-slate-900">{title}</h4>
-      <div className="flex items-center justify-between text-xs text-slate-500">
-        <span>{type}</span>
-        <span className="font-medium text-emerald-700">{status}</span>
+}) {
+  const statusVariant =
+    status === 'Published' ? 'success' : status === 'Review' ? 'warning' : 'neutral';
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group w-full overflow-hidden rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] text-left shadow-[var(--ms-shadow-subtle)] transition-colors hover:border-[var(--ms-border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
+    >
+      <div className="flex h-36 flex-col items-center justify-center border-b border-[var(--ms-border)] bg-[var(--ms-canvas)] p-4">
+        <div className="flex size-10 items-center justify-center rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] text-[var(--ms-gold-text)] shadow-[var(--ms-shadow-subtle)] transition-transform group-hover:-translate-y-0.5">
+          <FileText size={20} aria-hidden="true" />
+        </div>
+        <span className="mt-2 text-xs font-medium text-[var(--ms-text-secondary)]">
+          {type}
+        </span>
       </div>
-    </div>
-  </button>
-);
+      <div className="p-4">
+        <h4 className="truncate font-display text-sm font-semibold text-[var(--ms-text)]">
+          {title}
+        </h4>
+        <div className="mt-2.5 flex items-center justify-between gap-2 text-xs">
+          <span className="truncate text-[var(--ms-text-muted)]">Preview brief</span>
+          <Badge variant={statusVariant}>{status}</Badge>
+        </div>
+      </div>
+    </button>
+  );
+}
 
 export default function Overview() {
   const navigate = useNavigate();
@@ -245,154 +285,156 @@ export default function Overview() {
   const scheduledEventCount = events.filter((e) => e.status === 'Scheduled').length;
   const recentLiveAssets = assets.slice(0, 4);
 
+  const pageTitle = isDemoMode
+    ? 'Good morning, Acme Studio!'
+    : loading
+    ? 'Loading workspace...'
+    : workspaceName
+    ? `Good morning, ${workspaceName}!`
+    : 'Workspace Overview';
+
   return (
     <div className="space-y-8">
-      {/* A. Welcome Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900">
-              {isDemoMode
-                ? 'Good morning, Acme Studio!'
-                : loading
-                ? 'Loading workspace...'
-                : workspaceName
-                ? `Good morning, ${workspaceName}!`
-                : 'Workspace Overview'}
-            </h1>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                isDemoMode
-                  ? 'border-amber-200 bg-amber-50 text-amber-800'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-              }`}
-            >
-              {isDemoMode ? 'Demo Mode' : 'Supabase Connected'}
-            </span>
-          </div>
-          <p className="mt-1 text-slate-600">
-            Your marketing workspace, ready for the next big idea.
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/studio')}
-            className="rounded-lg bg-[#171717] px-5 py-2.5 font-medium text-white hover:bg-slate-800"
-          >
-            Create content
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate('/calendar')}
-            className="rounded-lg border border-slate-300 px-5 py-2.5 font-medium text-slate-700 hover:bg-white"
-          >
-            View calendar
-          </button>
-        </div>
-      </div>
+      <WorkspacePageHeader
+        title={pageTitle}
+        description="Your marketing workspace, ready for the next big idea."
+        isDemoMode={isDemoMode}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => navigate('/calendar')}>
+              <CalendarDays size={16} aria-hidden="true" />
+              View calendar
+            </Button>
+            <Button variant="primary" onClick={() => navigate('/studio')}>
+              <Sparkles size={16} aria-hidden="true" />
+              Create content
+            </Button>
+          </>
+        }
+      />
 
       {isDemoMode && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
+        <div className="rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] px-4 py-3 text-xs leading-relaxed text-[var(--ms-warning-text)]">
           Demo mode active: displaying sample overview metrics and performance charts because Supabase is not configured in this environment.
         </div>
       )}
 
       {!isDemoMode && error && (
-        <div
-          role="alert"
-          className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-          {dataMode === 'unauthenticated' ? (
-            <Link
-              to="/signin"
-              className="rounded-lg bg-[#171717] px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
-            >
-              Sign in
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={loadLiveOverview}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
-            >
-              <RefreshCw size={14} />
-              Retry
-            </button>
-          )}
-        </div>
+        <ErrorBanner
+          message={error}
+          onRetry={dataMode === 'unauthenticated' ? undefined : loadLiveOverview}
+          action={
+            dataMode === 'unauthenticated' ? (
+              <Link
+                to="/signin"
+                className="inline-flex min-h-[36px] items-center justify-center rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A] dark:bg-[#F8F7F4] dark:text-[#171717]"
+              >
+                Sign in
+              </Link>
+            ) : (
+              <Button variant="secondary" size="sm" onClick={loadLiveOverview}>
+                <RefreshCw size={14} aria-hidden="true" />
+                Retry
+              </Button>
+            )
+          }
+        />
       )}
 
       {!isDemoMode && !loading && !error && !workspaceId && (
-        <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-4 text-sm text-[var(--ms-warning-text)] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold">No workspace linked to your profile yet</p>
-            <p className="text-xs text-amber-800">
+            <p className="mt-0.5 text-xs opacity-90">
               Complete workspace onboarding or accept a team invitation to view your live workspace overview.
             </p>
           </div>
           <Link
             to="/onboarding"
-            className="inline-flex items-center justify-center rounded-lg bg-[#171717] px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+            className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#2A2A2A]"
           >
             Complete onboarding
           </Link>
         </div>
       )}
 
-      {/* B. Health Overview */}
-      <div className="space-y-4">
+      {/* Health Overview KPI Grid */}
+      <section aria-label="Workspace metrics" className="space-y-4">
         {isDemoMode ? (
           <>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard title="Content published" value="24" icon={FileText} trend="+12%" />
               <StatCard title="Audience reach" value="12.8K" icon={BarChart3} trend="+5%" />
               <StatCard title="Engagement" value="4.8%" icon={Sparkles} trend="+1.2%" />
               <StatCard title="Scheduled" value="8" icon={CalendarDays} />
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 className="mb-6 text-lg font-semibold text-slate-900">
-                Performance Trends (Demo 30 Days)
-              </h3>
-              <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={DEMO_TREND_DATA}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                  <XAxis dataKey="day" stroke="#64748B" fontSize={12} />
-                  <YAxis stroke="#64748B" fontSize={12} />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: '8px',
-                      border: 'none',
-                      boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="reach"
-                    name="Reach"
-                    stroke="#C7A15A"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="engagement"
-                    name="Engagement"
-                    stroke="#059669"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+            <Card>
+              <CardHeader>
+                <div>
+                  <CardTitle>Performance Trends</CardTitle>
+                  <CardDescription>
+                    30-day sample reach and engagement trajectory (Demo data)
+                  </CardDescription>
+                </div>
+                <Badge variant="gold">30 Days</Badge>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[280px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={DEMO_TREND_DATA}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="var(--ms-border)"
+                      />
+                      <XAxis
+                        dataKey="day"
+                        stroke="var(--ms-text-muted)"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <YAxis
+                        stroke="var(--ms-text-muted)"
+                        fontSize={12}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: '10px',
+                          border: '1px solid var(--ms-border)',
+                          backgroundColor: 'var(--ms-surface)',
+                          color: 'var(--ms-text)',
+                          boxShadow: 'var(--ms-shadow-popover)',
+                          fontSize: '12px',
+                        }}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="reach"
+                        name="Reach"
+                        stroke="#7655C9"
+                        strokeWidth={2}
+                        dot={false}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="engagement"
+                        name="Engagement"
+                        stroke="#10B981"
+                        strokeWidth={2}
+                        dot={false}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </CardContent>
+            </Card>
           </>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               title="Content published"
               value={loading ? '—' : String(publishedCount)}
@@ -415,115 +457,144 @@ export default function Overview() {
             />
           </div>
         )}
-      </div>
+      </section>
 
-      {/* C. My Summary */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-3">
-            <div className="size-2 rounded-full bg-emerald-500" />
-            <span className="font-semibold text-slate-900">Drafts</span>
-          </div>
-          <span className="text-2xl font-bold text-slate-900">
+      {/* Workflow Status Summary */}
+      <section aria-label="Content pipeline summary" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Card className="flex items-center justify-between p-5">
+          <StatusIndicator
+            status="info"
+            label={<span className="text-sm font-semibold text-[var(--ms-text)]">Drafts</span>}
+          />
+          <span className="ms-tabular font-display text-2xl font-bold text-[var(--ms-text)]">
             {isDemoMode ? '12' : loading ? '—' : String(draftCount)}
           </span>
-        </div>
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-3">
-            <div className="size-2 rounded-full bg-amber-500" />
-            <span className="font-semibold text-slate-900">Awaiting Approval</span>
-          </div>
-          <span className="text-2xl font-bold text-slate-900">
+        </Card>
+        <Card className="flex items-center justify-between p-5">
+          <StatusIndicator
+            status="warning"
+            label={
+              <span className="text-sm font-semibold text-[var(--ms-text)]">
+                Awaiting approval
+              </span>
+            }
+          />
+          <span className="ms-tabular font-display text-2xl font-bold text-[var(--ms-text)]">
             {isDemoMode ? '5' : loading ? '—' : String(reviewCount)}
           </span>
-        </div>
-        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center gap-3">
-            <div className="size-2 rounded-full bg-sky-500" />
-            <span className="font-semibold text-slate-900">Published</span>
-          </div>
-          <span className="text-2xl font-bold text-slate-900">
+        </Card>
+        <Card className="flex items-center justify-between p-5">
+          <StatusIndicator
+            status="success"
+            label={<span className="text-sm font-semibold text-[var(--ms-text)]">Published</span>}
+          />
+          <span className="ms-tabular font-display text-2xl font-bold text-[var(--ms-text)]">
             {isDemoMode ? '89' : loading ? '—' : String(publishedCount)}
           </span>
-        </div>
-      </div>
+        </Card>
+      </section>
 
-      {/* D. Creative Studio */}
-      <div>
-        <h3 className="mb-1 text-lg font-semibold text-slate-900">Creative studio</h3>
-        <p className="mb-4 text-sm text-slate-600">
-          Turn an idea into marketing content.
-        </p>
+      {/* Creative Studio Launchpad */}
+      <section aria-label="Creative studio launchpad" className="space-y-4">
+        <div>
+          <h2 className="ms-heading-section">Creative studio</h2>
+          <p className="mt-1 text-sm text-[var(--ms-text-secondary)]">
+            Turn an idea into on-brand marketing content.
+          </p>
+        </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {['Social post', 'AI video', 'Product visuals'].map((label) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => navigate('/studio')}
-              className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-6 text-left text-slate-900 hover:border-slate-300"
-            >
-              <span>{label}</span>
-              <ArrowRight size={16} />
-            </button>
-          ))}
+          {QUICK_CREATE_OPTIONS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => navigate('/studio')}
+                className="group flex items-start justify-between gap-4 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] p-5 text-left shadow-[var(--ms-shadow-subtle)] transition-colors hover:border-[#7655C9]/50 hover:bg-[var(--ms-lavender-soft)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
+              >
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <Icon
+                      size={16}
+                      className="shrink-0 text-[var(--ms-purple-text)]"
+                      aria-hidden="true"
+                    />
+                    <span className="font-display text-sm font-semibold text-[var(--ms-text)]">
+                      {item.label}
+                    </span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[var(--ms-text-secondary)]">
+                    {item.description}
+                  </p>
+                </div>
+                <ArrowRight
+                  size={16}
+                  className="mt-0.5 shrink-0 text-[var(--ms-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ms-purple-text)]"
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </section>
 
-      {/* E. Recent Assets */}
-      <div>
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-slate-900">Recent creations</h3>
+      {/* Recent Creations */}
+      <section aria-label="Recent creations" className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="ms-heading-section">Recent creations</h2>
           <Link
             to="/assets"
-            className="text-xs font-medium text-[#9A7B3E] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ms-purple-text)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
           >
             View all assets
+            <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
 
         {isDemoMode ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {DEMO_RECENT_ASSETS.map((asset) => (
-              <AssetCard
-                key={asset.id}
-                {...asset}
-                onClick={() => setSelectedAsset(asset)}
-              />
-            ))}
-          </div>
-        ) : loading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-56 animate-pulse rounded-xl border border-slate-200 bg-white"
-              />
-            ))}
-          </div>
-        ) : recentLiveAssets.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-            <p className="text-sm font-medium text-slate-800">
-              No content assets created in this workspace yet
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              Create your first asset in the Content Library to see recent creations here.
-            </p>
-            <Link
-              to="/assets"
-              className="mt-4 inline-flex items-center rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-slate-800"
-            >
-              Open Content Library
-            </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {recentLiveAssets.map((asset, idx) => (
               <AssetCard
                 key={asset.id}
                 title={asset.title}
                 type={asset.type}
                 status={asset.status}
-                bg={CARD_BACKGROUNDS[idx % CARD_BACKGROUNDS.length]}
+                onClick={() => setSelectedAsset(asset)}
+              />
+            ))}
+          </div>
+        ) : loading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-56 animate-pulse rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)]"
+              />
+            ))}
+          </div>
+        ) : recentLiveAssets.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No content assets created in this workspace yet"
+            description="Create your first asset in the Content Library to see recent creations here."
+            action={
+              <Link
+                to="/assets"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#2A2A2A] dark:bg-[#F8F7F4] dark:text-[#171717]"
+              >
+                <Plus size={14} aria-hidden="true" />
+                Open Content Library
+              </Link>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {recentLiveAssets.map((asset) => (
+              <AssetCard
+                key={asset.id}
+                title={asset.title}
+                type={asset.type}
+                status={asset.status}
                 onClick={() =>
                   setSelectedAsset({
                     title: asset.title,
@@ -535,7 +606,7 @@ export default function Overview() {
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       {selectedAsset && (
         <PreviewDialog

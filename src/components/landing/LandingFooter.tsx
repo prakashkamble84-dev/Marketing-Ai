@@ -33,11 +33,11 @@ export default function LandingFooter() {
             <Link
               to="/"
               aria-label="Marketing Studio AI home"
-              className="inline-flex items-center gap-2.5 rounded-md font-display text-base font-bold tracking-tight text-[#F8F7F4] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C7A15A] motion-reduce:transition-none"
+              className="inline-flex items-center gap-2.5 rounded-md font-display text-base font-bold tracking-tight text-[#F8F7F4] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E9E2FA] motion-reduce:transition-none"
             >
               <span
                 aria-hidden="true"
-                className="flex size-8 items-center justify-center rounded-lg border border-[#C7A15A]/40 bg-neutral-900 text-[#C7A15A]"
+                className="flex size-8 items-center justify-center rounded-lg bg-[#7655C9] text-white"
               >
                 <Sparkles className="size-4" />
               </span>
@@ -55,7 +55,7 @@ export default function LandingFooter() {
             aria-label="Product navigation"
             className="space-y-3.5 lg:col-span-2"
           >
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#C7A15A]">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#E9E2FA]">
               PRODUCT
             </h2>
             <ul className="space-y-2.5">
@@ -64,7 +64,7 @@ export default function LandingFooter() {
                   <Link
                     to={`/${item.href}`}
                     onClick={(event) => handleAnchorClick(event, item.id)}
-                    className="inline-flex rounded-sm py-0.5 text-sm text-[#D4D4D4] transition-colors hover:text-[#F8F7F4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C7A15A] motion-reduce:transition-none"
+                    className="inline-flex rounded-sm py-0.5 text-sm text-[#D4D4D4] transition-colors hover:text-[#F8F7F4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E9E2FA] motion-reduce:transition-none"
                   >
                     {item.label}
                   </Link>
@@ -78,7 +78,7 @@ export default function LandingFooter() {
             aria-label="Account navigation"
             className="space-y-3.5 lg:col-span-2"
           >
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#C7A15A]">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#E9E2FA]">
               ACCOUNT
             </h2>
             <ul className="space-y-2.5">
@@ -86,7 +86,7 @@ export default function LandingFooter() {
                 <li key={item.to}>
                   <Link
                     to={item.to}
-                    className="inline-flex rounded-sm py-0.5 text-sm text-[#D4D4D4] transition-colors hover:text-[#F8F7F4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C7A15A] motion-reduce:transition-none"
+                    className="inline-flex rounded-sm py-0.5 text-sm text-[#D4D4D4] transition-colors hover:text-[#F8F7F4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E9E2FA] motion-reduce:transition-none"
                   >
                     {item.label}
                   </Link>
@@ -100,7 +100,7 @@ export default function LandingFooter() {
             aria-label="Legal navigation"
             className="space-y-3.5 lg:col-span-3"
           >
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#C7A15A]">
+            <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#E9E2FA]">
               LEGAL
             </h2>
             <ul className="space-y-2.5">
@@ -108,7 +108,7 @@ export default function LandingFooter() {
                 <li key={item.to}>
                   <Link
                     to={item.to}
-                    className="inline-flex rounded-sm py-0.5 text-sm text-[#D4D4D4] transition-colors hover:text-[#F8F7F4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#C7A15A] motion-reduce:transition-none"
+                    className="inline-flex rounded-sm py-0.5 text-sm text-[#D4D4D4] transition-colors hover:text-[#F8F7F4] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E9E2FA] motion-reduce:transition-none"
                   >
                     {item.label}
                   </Link>

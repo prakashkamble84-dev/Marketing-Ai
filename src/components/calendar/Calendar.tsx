@@ -14,10 +14,8 @@ import {
   ChevronRight,
   Plus,
   Clock,
-  Search,
   Sparkles,
   Calendar as CalendarIcon,
-  AlertCircle,
   CheckCircle2,
   RefreshCw,
   RotateCcw,
@@ -58,18 +56,45 @@ import {
   groupEventsByDate,
   parseLocalDate,
 } from '../../utils/calendarUtils';
+import {
+  Badge,
+  BadgeVariant,
+  Button,
+  Card,
+  EmptyState,
+  ErrorBanner,
+  IconButton,
+  SearchInput,
+  Select,
+  TabList,
+  TabTrigger,
+  WorkspacePageHeader,
+} from '../ui';
 import CalendarDialog from './CalendarDialog';
 
-function getEventBadgeClass(status: CalendarEventStatus) {
+function getEventChipClasses(status: CalendarEventStatus): string {
   switch (status) {
     case 'Scheduled':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+      return 'border-[var(--ms-success-border)] bg-[var(--ms-success-surface)] text-[var(--ms-success-text)]';
     case 'Completed':
-      return 'border-sky-200 bg-sky-50 text-sky-800';
+      return 'border-[#7655C9]/25 bg-[var(--ms-lavender-soft)] text-[var(--ms-purple-text)]';
     case 'Cancelled':
-      return 'border-rose-200 bg-rose-50 text-rose-700';
+      return 'border-[var(--ms-danger-border)] bg-[var(--ms-danger-surface)] text-[var(--ms-danger-text)]';
     default:
-      return 'border-[#C7A15A]/40 bg-[#C7A15A]/15 text-slate-900';
+      return 'border-[#C7A15A]/45 bg-[#C7A15A]/12 text-[var(--ms-gold-text)]';
+  }
+}
+
+function getEventBadgeVariant(status: CalendarEventStatus): BadgeVariant {
+  switch (status) {
+    case 'Scheduled':
+      return 'success';
+    case 'Completed':
+      return 'purple';
+    case 'Cancelled':
+      return 'danger';
+    default:
+      return 'gold';
   }
 }
 
@@ -359,63 +384,48 @@ export default function Calendar() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-slate-900">Marketing Calendar</h1>
-            <span
-              className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-                isPersistentMode
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}
+      <WorkspacePageHeader
+        title="Marketing Calendar"
+        description="Plan your content schedule and keep every campaign milestone on track."
+        isDemoMode={!isPersistentMode}
+        actions={
+          <>
+            <Link
+              to="/studio"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--ms-border-strong)] bg-[var(--ms-surface)] px-4 py-2 text-sm font-medium text-[var(--ms-text)] transition-colors hover:bg-[var(--ms-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
             >
-              {isPersistentMode ? 'Supabase Connected' : 'Demo Mode'}
-            </span>
-          </div>
-          <p className="mt-1 text-slate-600">
-            Plan your content and keep every campaign on track.
-          </p>
-        </div>
+              <Sparkles size={16} className="text-[var(--ms-gold-text)]" aria-hidden="true" />
+              Create content
+            </Link>
+            <Button
+              variant="primary"
+              disabled={!canModifyEvents || loading}
+              onClick={() => openNewEventDialog()}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Schedule content
+            </Button>
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/studio"
-            className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A]"
-          >
-            <Sparkles size={16} className="text-[#C7A15A]" />
-            Create content
-          </Link>
-          <button
-            type="button"
-            disabled={!canModifyEvents || loading}
-            onClick={() => openNewEventDialog()}
-            className="flex items-center gap-2 rounded-lg bg-[#171717] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C7A15A] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus size={16} /> Schedule content
-          </button>
-        </div>
-      </div>
-
-      {/* Mode / Permission / Feedback Banners */}
       {!isPersistentMode && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-900">
+        <div className="rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] px-4 py-3 text-xs leading-relaxed text-[var(--ms-warning-text)]">
           Demo mode active: displaying sample calendar events for internal planning only. Changes stay in your current browser session and do not publish externally or persist to Supabase.
         </div>
       )}
 
       {isPersistentMode && !loading && !workspaceId && !error && (
-        <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-4 text-sm text-[var(--ms-warning-text)] sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold">No workspace linked to your profile yet</p>
-            <p className="text-xs text-amber-800">
+            <p className="mt-0.5 text-xs opacity-90">
               Complete onboarding or ask an administrator to assign your account to a workspace before scheduling events.
             </p>
           </div>
           <Link
             to="/onboarding"
-            className="inline-flex items-center justify-center rounded-lg bg-[#171717] px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+            className="inline-flex min-h-[38px] shrink-0 items-center justify-center rounded-lg bg-[#171717] px-4 py-2 text-xs font-medium text-white hover:bg-[#2A2A2A]"
           >
             Complete onboarding
           </Link>
@@ -423,64 +433,49 @@ export default function Calendar() {
       )}
 
       {isPersistentMode && workspaceId && userRole === 'Viewer' && (
-        <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-          You have <strong>Viewer</strong> access in this workspace. Creating, editing, and deleting calendar events require Editor, Admin, or Owner permissions.
+        <div className="rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] px-4 py-3 text-xs text-[var(--ms-text-secondary)]">
+          You have <strong className="text-[var(--ms-text)]">Viewer</strong> access in this workspace. Creating, editing, and deleting calendar events require Editor, Admin, or Owner permissions.
         </div>
       )}
 
       {feedback && (
         <div
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+          className="flex items-center gap-2 rounded-xl border border-[var(--ms-success-border)] bg-[var(--ms-success-surface)] px-4 py-3 text-sm text-[var(--ms-success-text)]"
           role="status"
         >
-          <CheckCircle2 size={16} className="shrink-0" />
+          <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" />
           <span>{feedback}</span>
         </div>
       )}
 
       {error && (
-        <div
-          className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 sm:flex-row sm:items-center sm:justify-between"
-          role="alert"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={loadCalendarWorkspaceData}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
-          >
-            <RefreshCw size={14} />
-            Retry
-          </button>
-        </div>
+        <ErrorBanner
+          message={error}
+          action={
+            <Button variant="secondary" size="sm" onClick={loadCalendarWorkspaceData}>
+              <RefreshCw size={14} aria-hidden="true" />
+              Retry
+            </Button>
+          }
+        />
       )}
 
-      {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative flex-1 lg:max-w-xs">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            size={16}
-          />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search scheduled events..."
-            aria-label="Search calendar events"
-            className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-4 text-sm text-slate-900 focus:border-[#C7A15A] focus:bg-white focus:outline-none"
-          />
-        </div>
+      {/* Filter Bar */}
+      <Card className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <SearchInput
+          containerClassName="flex-1 lg:max-w-xs"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search scheduled events..."
+          aria-label="Search calendar events"
+        />
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
             aria-label="Filter by channel"
             value={channelFilter}
             onChange={(e) => setChannelFilter(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[130px]"
           >
             <option value="All">All channels</option>
             {CALENDAR_CHANNELS.map((c) => (
@@ -488,15 +483,15 @@ export default function Calendar() {
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
+          <Select
             aria-label="Filter by event type"
             value={typeFilter}
             onChange={(e) =>
               setTypeFilter(e.target.value as 'All' | CalendarEventType)
             }
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[125px]"
           >
             <option value="All">All types</option>
             {CALENDAR_EVENT_TYPES.map((t) => (
@@ -504,15 +499,15 @@ export default function Calendar() {
                 {t}
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
+          <Select
             aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) =>
               setStatusFilter(e.target.value as 'All' | CalendarEventStatus)
             }
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#C7A15A] focus:outline-none"
+            className="w-auto min-w-[130px]"
           >
             <option value="All">All statuses</option>
             {CALENDAR_EVENT_STATUSES.map((s) => (
@@ -520,385 +515,367 @@ export default function Calendar() {
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
 
           {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              <RotateCcw size={14} />
+            <Button variant="ghost" size="sm" onClick={resetFilters}>
+              <RotateCcw size={14} aria-hidden="true" />
               Reset
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Calendar Surface */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <h2 className="text-lg font-bold text-slate-900">{periodHeading}</h2>
-          </div>
+      <Card className="p-4 sm:p-5">
+        <div className="mb-5 flex flex-col gap-3 border-b border-[var(--ms-border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="ms-heading-section ms-tabular">{periodHeading}</h2>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 p-0.5 text-xs font-medium">
+            <TabList label="Calendar view mode">
               {(['month', 'week', 'agenda'] as const).map((mode) => (
-                <button
+                <TabTrigger
                   key={mode}
-                  type="button"
+                  selected={viewMode === mode}
+                  aria-controls="calendar-view-panel"
                   onClick={() => setViewMode(mode)}
-                  aria-pressed={viewMode === mode}
-                  className={`rounded-md px-3 py-1.5 capitalize ${
-                    viewMode === mode
-                      ? 'bg-[#171717] text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
+                  className="capitalize"
                 >
                   {mode}
-                </button>
+                </TabTrigger>
               ))}
-            </div>
+            </TabList>
 
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
+              <IconButton
+                variant="secondary"
+                size="sm"
                 onClick={handleNavigatePrev}
                 aria-label="Previous period"
-                className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
               >
-                <ChevronLeft size={18} />
-              </button>
-              <button
-                type="button"
+                <ChevronLeft size={16} aria-hidden="true" />
+              </IconButton>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setCurrentDate(new Date())}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
                 Today
-              </button>
-              <button
-                type="button"
+              </Button>
+              <IconButton
+                variant="secondary"
+                size="sm"
                 onClick={handleNavigateNext}
                 aria-label="Next period"
-                className="rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
               >
-                <ChevronRight size={18} />
-              </button>
+                <ChevronRight size={16} aria-hidden="true" />
+              </IconButton>
             </div>
           </div>
         </div>
 
-        {loading ? (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
-            {Array.from({ length: 7 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-28 animate-pulse rounded-lg border border-slate-100 bg-slate-50"
-              />
-            ))}
-          </div>
-        ) : viewMode === 'month' ? (
-          <>
-            {/* Desktop / Tablet 7-column grid */}
-            <div className="hidden overflow-hidden rounded-lg border border-slate-200 md:grid md:grid-cols-7 md:gap-px md:bg-slate-200">
-              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+        <div id="calendar-view-panel" role="tabpanel" aria-label={`${viewMode} view`}>
+          {loading ? (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
+              {Array.from({ length: 7 }).map((_, idx) => (
                 <div
-                  key={day}
-                  className="bg-slate-50 p-2 text-center text-xs font-semibold text-slate-600"
-                >
-                  {day}
-                </div>
+                  key={idx}
+                  className="h-28 animate-pulse rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface-subtle)]"
+                />
               ))}
-              {monthDays.map((day) => {
+            </div>
+          ) : viewMode === 'month' ? (
+            <>
+              {/* Desktop & Tablet 7-column Grid */}
+              <div className="hidden overflow-hidden rounded-xl border border-[var(--ms-border)] md:grid md:grid-cols-7 md:gap-px md:bg-[var(--ms-border)]">
+                {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => (
+                  <div
+                    key={day}
+                    className="bg-[var(--ms-surface-subtle)] px-2 py-2.5 text-center text-xs font-semibold text-[var(--ms-text-secondary)]"
+                  >
+                    {day}
+                  </div>
+                ))}
+                {monthDays.map((day) => {
+                  const dayIso = formatLocalDate(day);
+                  const dayEvents = filteredEvents.filter((e) => e.date === dayIso);
+                  const inCurrentMonth = isSameMonth(day, currentDate);
+                  const today = isToday(day);
+
+                  return (
+                    <div
+                      key={dayIso}
+                      className={`min-w-0 min-h-[118px] p-2 transition-colors ${
+                        inCurrentMonth
+                          ? 'bg-[var(--ms-surface)]'
+                          : 'bg-[var(--ms-canvas)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <button
+                          type="button"
+                          disabled={!canModifyEvents}
+                          onClick={() => openNewEventDialog(dayIso)}
+                          title={
+                            canModifyEvents
+                              ? `Schedule content for ${dayIso}`
+                              : dayIso
+                          }
+                          className={`ms-tabular inline-flex size-7 items-center justify-center rounded-full text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ms-focus-ring)] ${
+                            today
+                              ? 'bg-[#7655C9] text-white'
+                              : inCurrentMonth
+                              ? 'text-[var(--ms-text)] hover:bg-[var(--ms-surface-subtle)]'
+                              : 'text-[var(--ms-text-muted)] hover:bg-[var(--ms-surface-subtle)]'
+                          }`}
+                        >
+                          {format(day, 'd')}
+                        </button>
+                      </div>
+                      <div className="mt-1.5 space-y-1">
+                        {dayEvents.slice(0, 3).map((ev) => (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedEvent(ev);
+                              setIsDialogOpen(true);
+                            }}
+                            title={`${ev.time ? `${ev.time} ` : ''}${ev.title} (${ev.status})`}
+                            className={`block w-full min-w-0 truncate rounded-md border px-1.5 py-1 text-left text-[11px] font-medium transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ms-focus-ring)] ${getEventChipClasses(
+                              ev.status
+                            )}`}
+                          >
+                            {ev.time && (
+                              <span className="ms-tabular mr-1 font-semibold">
+                                {ev.time}
+                              </span>
+                            )}
+                            {ev.title}
+                          </button>
+                        ))}
+                        {dayEvents.length > 3 && (
+                          <button
+                            type="button"
+                            onClick={() => setViewMode('agenda')}
+                            className="ms-tabular block w-full text-left text-[11px] font-semibold text-[var(--ms-purple-text)] hover:underline"
+                          >
+                            +{dayEvents.length - 3} more
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Mobile Agenda Fallback for Month View */}
+              <div className="space-y-3 md:hidden">
+                {agendaGroups.length === 0 ? (
+                  <EmptyState
+                    icon={CalendarIcon}
+                    title={`No events scheduled for ${format(currentDate, 'MMMM yyyy')}`}
+                    description="Schedule a post, campaign milestone, or video draft to view it here."
+                  />
+                ) : (
+                  agendaGroups.map((group) => (
+                    <div
+                      key={group.date}
+                      className="rounded-xl border border-[var(--ms-border)] bg-[var(--ms-canvas)] p-3"
+                    >
+                      <p className="ms-tabular mb-2 text-xs font-semibold text-[var(--ms-text-secondary)]">
+                        {group.date}
+                      </p>
+                      <div className="space-y-2">
+                        {group.events.map((ev) => (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedEvent(ev);
+                              setIsDialogOpen(true);
+                            }}
+                            className="w-full rounded-lg border border-[var(--ms-border)] bg-[var(--ms-surface)] p-3 text-left shadow-[var(--ms-shadow-subtle)]"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="truncate font-display text-sm font-semibold text-[var(--ms-text)]">
+                                {ev.title}
+                              </span>
+                              <Badge variant={getEventBadgeVariant(ev.status)}>
+                                {ev.status}
+                              </Badge>
+                            </div>
+                            <p className="ms-tabular mt-1 text-xs text-[var(--ms-text-muted)]">
+                              {ev.time || 'All day'} · {ev.channel || 'General'} · {ev.type}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </>
+          ) : viewMode === 'week' ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7">
+              {weekDays.map((day) => {
                 const dayIso = formatLocalDate(day);
                 const dayEvents = filteredEvents.filter((e) => e.date === dayIso);
-                const inCurrentMonth = isSameMonth(day, currentDate);
                 const today = isToday(day);
 
                 return (
                   <div
                     key={dayIso}
-                    className={`min-h-[112px] p-2 ${
-                      inCurrentMonth ? 'bg-white' : 'bg-slate-50/70'
+                    className={`flex min-w-0 min-h-[190px] flex-col rounded-xl border p-3 ${
+                      today
+                        ? 'border-[#7655C9] bg-[var(--ms-lavender-soft)]/35'
+                        : 'border-[var(--ms-border)] bg-[var(--ms-surface)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <button
-                        type="button"
-                        disabled={!canModifyEvents}
-                        onClick={() => openNewEventDialog(dayIso)}
-                        title={
-                          canModifyEvents
-                            ? `Schedule content for ${dayIso}`
-                            : dayIso
-                        }
-                        className={`inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${
-                          today
-                            ? 'bg-[#171717] text-white'
-                            : inCurrentMonth
-                            ? 'text-slate-900 hover:bg-slate-100'
-                            : 'text-slate-400 hover:bg-slate-100'
-                        }`}
-                      >
-                        {format(day, 'd')}
-                      </button>
+                    <div className="mb-2.5 flex items-center justify-between border-b border-[var(--ms-border)] pb-2">
+                      <div className="min-w-0">
+                        <span className="block text-[11px] font-medium text-[var(--ms-text-muted)]">
+                          {format(day, 'EEE')}
+                        </span>
+                        <span className="ms-tabular font-display text-sm font-bold text-[var(--ms-text)]">
+                          {format(day, 'MMM d')}
+                        </span>
+                      </div>
+                      {canModifyEvents && (
+                        <IconButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openNewEventDialog(dayIso)}
+                          aria-label={`Schedule content for ${dayIso}`}
+                        >
+                          <Plus size={14} aria-hidden="true" />
+                        </IconButton>
+                      )}
                     </div>
-                    <div className="mt-1.5 space-y-1">
-                      {dayEvents.slice(0, 3).map((ev) => (
-                        <button
-                          key={ev.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedEvent(ev);
-                            setIsDialogOpen(true);
-                          }}
-                          title={`${ev.time ? `${ev.time} ` : ''}${ev.title} (${ev.status})`}
-                          className={`block w-full truncate rounded border px-1.5 py-1 text-left text-xs font-medium ${getEventBadgeClass(
-                            ev.status
-                          )}`}
-                        >
-                          {ev.time ? `${ev.time} ` : ''}
-                          {ev.title}
-                        </button>
-                      ))}
-                      {dayEvents.length > 3 && (
-                        <button
-                          type="button"
-                          onClick={() => setViewMode('agenda')}
-                          className="block w-full text-left text-[11px] font-medium text-[#C7A15A] hover:underline"
-                        >
-                          +{dayEvents.length - 3} more
-                        </button>
+                    <div className="space-y-2">
+                      {dayEvents.length === 0 ? (
+                        <p className="text-xs text-[var(--ms-text-muted)]">No events</p>
+                      ) : (
+                        dayEvents.map((ev) => (
+                          <button
+                            key={ev.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedEvent(ev);
+                              setIsDialogOpen(true);
+                            }}
+                            className={`w-full min-w-0 rounded-lg border p-2 text-left text-xs transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ms-focus-ring)] ${getEventChipClasses(
+                              ev.status
+                            )}`}
+                          >
+                            <p className="truncate font-semibold">{ev.title}</p>
+                            <p className="ms-tabular mt-0.5 truncate text-[11px] opacity-85">
+                              {ev.time || 'All day'} · {ev.channel || 'General'}
+                            </p>
+                          </button>
+                        ))
                       )}
                     </div>
                   </div>
                 );
               })}
             </div>
-
-            {/* Mobile agenda fallback for Month view */}
-            <div className="space-y-3 md:hidden">
-              {agendaGroups.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-                  No events scheduled for {format(currentDate, 'MMMM yyyy')}.
-                </div>
-              ) : (
-                agendaGroups.map((group) => (
-                  <div
-                    key={group.date}
-                    className="rounded-lg border border-slate-200 bg-[#F8F7F4] p-3"
-                  >
-                    <p className="mb-2 text-xs font-semibold text-slate-700">
-                      {group.date}
-                    </p>
-                    <div className="space-y-2">
-                      {group.events.map((ev) => (
-                        <button
-                          key={ev.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedEvent(ev);
-                            setIsDialogOpen(true);
-                          }}
-                          className="w-full rounded-lg border border-slate-200 bg-white p-3 text-left shadow-sm"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium text-slate-900">
-                              {ev.title}
-                            </span>
-                            <span
-                              className={`rounded border px-1.5 py-0.5 text-[11px] font-medium ${getEventBadgeClass(
-                                ev.status
-                              )}`}
-                            >
-                              {ev.status}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {ev.time || 'All day'} · {ev.channel || 'General'} · {ev.type}
-                          </p>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </>
-        ) : viewMode === 'week' ? (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-7">
-            {weekDays.map((day) => {
-              const dayIso = formatLocalDate(day);
-              const dayEvents = filteredEvents.filter((e) => e.date === dayIso);
-              const today = isToday(day);
-
-              return (
-                <div
-                  key={dayIso}
-                  className={`flex min-h-[180px] flex-col rounded-xl border p-3 ${
-                    today
-                      ? 'border-[#C7A15A] bg-[#F8F7F4]'
-                      : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
-                    <div>
-                      <span className="block text-[11px] uppercase text-slate-500">
-                        {format(day, 'EEE')}
-                      </span>
-                      <span className="text-sm font-bold text-slate-900">
-                        {format(day, 'MMM d')}
-                      </span>
-                    </div>
-                    {canModifyEvents && (
-                      <button
-                        type="button"
-                        onClick={() => openNewEventDialog(dayIso)}
-                        aria-label={`Schedule content for ${dayIso}`}
-                        className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    )}
-                  </div>
-                  <div className="space-y-2">
-                    {dayEvents.length === 0 ? (
-                      <p className="text-xs text-slate-400">No events</p>
-                    ) : (
-                      dayEvents.map((ev) => (
-                        <button
-                          key={ev.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedEvent(ev);
-                            setIsDialogOpen(true);
-                          }}
-                          className={`w-full rounded-lg border p-2 text-left text-xs ${getEventBadgeClass(
-                            ev.status
-                          )}`}
-                        >
-                          <p className="font-semibold truncate">{ev.title}</p>
-                          <p className="mt-0.5 text-[11px] opacity-80">
-                            {ev.time || 'All day'} · {ev.channel || 'General'}
-                          </p>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : agendaGroups.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center">
-            <CalendarIcon size={32} className="mx-auto mb-3 text-slate-400" />
-            <h3 className="text-base font-semibold text-slate-900">
-              {hasActiveFilters
-                ? 'No matching calendar events'
-                : `No events scheduled for ${format(currentDate, 'MMMM yyyy')}`}
-            </h3>
-            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
-              {hasActiveFilters
-                ? 'Try clearing or adjusting your active filters.'
-                : 'Schedule a post, video, email, or campaign milestone to see it listed chronologically.'}
-            </p>
-            <div className="mt-4 flex justify-center gap-3">
-              {hasActiveFilters ? (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <RotateCcw size={15} />
-                  Reset filters
-                </button>
-              ) : (
-                canModifyEvents && (
-                  <button
-                    type="button"
-                    onClick={() => openNewEventDialog()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#171717] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-                  >
-                    <Plus size={16} />
+          ) : agendaGroups.length === 0 ? (
+            <EmptyState
+              icon={CalendarIcon}
+              title={
+                hasActiveFilters
+                  ? 'No matching calendar events'
+                  : `No events scheduled for ${format(currentDate, 'MMMM yyyy')}`
+              }
+              description={
+                hasActiveFilters
+                  ? 'Try clearing or adjusting your active filters.'
+                  : 'Schedule a post, video, email, or campaign milestone to see it listed chronologically.'
+              }
+              action={
+                hasActiveFilters ? (
+                  <Button variant="secondary" onClick={resetFilters}>
+                    <RotateCcw size={15} aria-hidden="true" />
+                    Reset filters
+                  </Button>
+                ) : canModifyEvents ? (
+                  <Button variant="primary" onClick={() => openNewEventDialog()}>
+                    <Plus size={16} aria-hidden="true" />
                     Schedule content
-                  </button>
-                )
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {agendaGroups.map((group) => (
-              <div
-                key={group.date}
-                className="rounded-xl border border-slate-200 bg-[#F8F7F4] p-4"
-              >
-                <h3 className="mb-3 text-sm font-semibold text-slate-800">
-                  {group.date}
-                </h3>
-                <div className="space-y-2">
-                  {group.events.map((ev) => {
-                    const linkedCampaign = ev.campaignId
-                      ? campaignNameMap.get(ev.campaignId)
-                      : null;
-                    const linkedAsset = ev.contentAssetId
-                      ? assetTitleMap.get(ev.contentAssetId)
-                      : null;
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <div className="space-y-4">
+              {agendaGroups.map((group) => (
+                <div
+                  key={group.date}
+                  className="rounded-xl border border-[var(--ms-border)] bg-[var(--ms-canvas)] p-4"
+                >
+                  <h3 className="ms-tabular mb-3 font-display text-sm font-semibold text-[var(--ms-text)]">
+                    {group.date}
+                  </h3>
+                  <div className="space-y-2">
+                    {group.events.map((ev) => {
+                      const linkedCampaign = ev.campaignId
+                        ? campaignNameMap.get(ev.campaignId)
+                        : null;
+                      const linkedAsset = ev.contentAssetId
+                        ? assetTitleMap.get(ev.contentAssetId)
+                        : null;
 
-                    return (
-                      <button
-                        key={ev.id}
-                        type="button"
-                        onClick={() => {
-                          setSelectedEvent(ev);
-                          setIsDialogOpen(true);
-                        }}
-                        className="flex w-full flex-col gap-2 rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition-shadow hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-slate-900">
-                              {ev.title}
-                            </span>
-                            <span
-                              className={`rounded border px-2 py-0.5 text-xs font-medium ${getEventBadgeClass(
-                                ev.status
-                              )}`}
-                            >
-                              {ev.status}
-                            </span>
+                      return (
+                        <button
+                          key={ev.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedEvent(ev);
+                            setIsDialogOpen(true);
+                          }}
+                          className="flex w-full flex-col gap-2 rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] p-4 text-left shadow-[var(--ms-shadow-subtle)] transition-colors hover:border-[var(--ms-border-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] sm:flex-row sm:items-center sm:justify-between"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-display text-sm font-semibold text-[var(--ms-text)]">
+                                {ev.title}
+                              </span>
+                              <Badge variant={getEventBadgeVariant(ev.status)}>
+                                {ev.status}
+                              </Badge>
+                            </div>
+                            {ev.description && (
+                              <p className="mt-1 truncate text-xs text-[var(--ms-text-secondary)]">
+                                {ev.description}
+                              </p>
+                            )}
+                            {(linkedCampaign || linkedAsset) && (
+                              <p className="mt-1 text-xs text-[var(--ms-text-muted)]">
+                                {linkedCampaign && `Campaign: ${linkedCampaign}`}
+                                {linkedCampaign && linkedAsset && ' · '}
+                                {linkedAsset && `Asset: ${linkedAsset}`}
+                              </p>
+                            )}
                           </div>
-                          {ev.description && (
-                            <p className="mt-1 truncate text-xs text-slate-500">
-                              {ev.description}
-                            </p>
-                          )}
-                          {(linkedCampaign || linkedAsset) && (
-                            <p className="mt-1 text-[11px] text-slate-500">
-                              {linkedCampaign && `Campaign: ${linkedCampaign}`}
-                              {linkedCampaign && linkedAsset && ' · '}
-                              {linkedAsset && `Asset: ${linkedAsset}`}
-                            </p>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 sm:shrink-0">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={13} />
-                            {ev.time || 'All day'}
-                          </span>
-                          <span>{ev.channel || 'General'}</span>
-                          <span className="text-slate-400">{ev.type}</span>
-                        </div>
-                      </button>
-                    );
-                  })}
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--ms-text-secondary)] sm:shrink-0">
+                            <span className="ms-tabular inline-flex items-center gap-1">
+                              <Clock size={13} aria-hidden="true" />
+                              {ev.time || 'All day'}
+                            </span>
+                            <span>{ev.channel || 'General'}</span>
+                            <span className="text-[var(--ms-text-muted)]">{ev.type}</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </Card>
 
       {isDialogOpen && (
         <CalendarDialog

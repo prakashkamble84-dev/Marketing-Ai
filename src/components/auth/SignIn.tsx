@@ -9,6 +9,8 @@ import {
   normalizeAuthEmail,
 } from '../../utils/authUtils';
 import { isClientDemoModeAllowed } from '../../utils/envConfig';
+import { Button, Card, ErrorBanner, FieldLabel, Input } from '../ui';
+import AuthSplitLayout from './AuthSplitLayout';
 
 function getSafeRedirectTarget(state: unknown): string {
   if (
@@ -24,6 +26,12 @@ function getSafeRedirectTarget(state: unknown): string {
   }
   return '/overview';
 }
+
+const SIGNIN_PANEL_HIGHLIGHTS = [
+  'Return directly to your saved Brand Kit and Creative Studio drafts',
+  'Track multi-channel campaigns, content approvals, and scheduled posts',
+  'Collaborate securely within role-based team workspaces',
+] as const;
 
 export default function SignIn() {
   const { session, isConfigured, authError } = useAuth();
@@ -106,124 +114,121 @@ export default function SignIn() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8F7F4] p-4">
-      <form
-        onSubmit={handleSignIn}
-        noValidate
-        className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-8 shadow-sm"
-      >
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#C7A15A]">
-            Marketing Studio AI
-          </p>
-          <h1 className="mt-1 text-xl font-bold text-slate-900">Sign In</h1>
-        </div>
-
-        {!isSupabaseConfigured && (
-          <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-            <p>
-              {isClientDemoModeAllowed(import.meta.env) ? (
-                <>
-                  Supabase is not configured. Set{' '}
-                  <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-                  <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> to
-                  enable authentication.
-                </>
-              ) : (
-                'Authentication service is unavailable because required application configuration is missing.'
-              )}
+    <AuthSplitLayout
+      badgeLabel="Workspace Access"
+      panelTitle="Welcome back to your marketing workspace."
+      panelDescription="Sign in to pick up your campaigns, review content library drafts, and generate brand-aligned copy in Creative Studio."
+      panelHighlights={SIGNIN_PANEL_HIGHLIGHTS}
+    >
+      <Card className="p-6 sm:p-8">
+        <form onSubmit={handleSignIn} noValidate className="space-y-5">
+          <div>
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--ms-purple-text)]">
+              Marketing Studio AI
             </p>
-            {isClientDemoModeAllowed(import.meta.env) && (
-              <Link
-                to="/overview"
-                className="inline-block font-semibold text-amber-900 underline"
-              >
-                Continue in Demo Mode
-              </Link>
-            )}
+            <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-[var(--ms-text)]">
+              Sign In
+            </h1>
+            <p className="mt-1 text-sm text-[var(--ms-text-secondary)]">
+              Enter your account credentials to open your workspace.
+            </p>
           </div>
-        )}
 
-        {error && (
-          <p
-            role="alert"
-            className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-sm text-rose-700"
-          >
-            {error}
-          </p>
-        )}
+          {!isSupabaseConfigured && (
+            <div className="space-y-2 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-3.5 text-xs leading-relaxed text-[var(--ms-warning-text)]">
+              <p>
+                {isClientDemoModeAllowed(import.meta.env) ? (
+                  <>
+                    Supabase is not configured. Set{' '}
+                    <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                    <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> to
+                    enable authentication.
+                  </>
+                ) : (
+                  'Authentication service is unavailable because required application configuration is missing.'
+                )}
+              </p>
+              {isClientDemoModeAllowed(import.meta.env) && (
+                <Link
+                  to="/overview"
+                  className="inline-block font-semibold underline underline-offset-2"
+                >
+                  Continue in Demo Mode
+                </Link>
+              )}
+            </div>
+          )}
 
-        <div>
-          <label
-            htmlFor="signin-email"
-            className="mb-1 block text-xs font-medium text-slate-700"
-          >
-            Email address
-          </label>
-          <input
-            id="signin-email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@company.com"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 p-2.5 text-sm focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
-          />
-        </div>
+          {error && <ErrorBanner message={error} />}
 
-        <div>
-          <div className="mb-1 flex items-center justify-between">
-            <label
-              htmlFor="signin-password"
-              className="block text-xs font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <Link
-              to="/forgot-password"
-              className="text-xs font-medium text-[#C7A15A] hover:underline"
-            >
-              Forgot password?
-            </Link>
-          </div>
-          <div className="relative">
-            <input
-              id="signin-password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              placeholder="Password"
+          <div>
+            <FieldLabel htmlFor="signin-email">Email address</FieldLabel>
+            <Input
+              id="signin-email"
+              type="email"
+              autoComplete="email"
+              placeholder="you@company.com"
               required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-2.5 pr-10 text-sm focus:border-[#C7A15A] focus:outline-none focus:ring-2 focus:ring-[#C7A15A]/20"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800"
-            >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
           </div>
-        </div>
 
-        <button
-          type="submit"
-          className="w-full rounded-lg bg-[#171717] p-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-          disabled={loading || !isSupabaseConfigured}
-        >
-          {loading ? 'Signing in...' : 'Sign In'}
-        </button>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <FieldLabel htmlFor="signin-password" className="mb-0">
+                Password
+              </FieldLabel>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-[var(--ms-purple-text)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <div className="relative">
+              <Input
+                id="signin-password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                placeholder="Password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-1.5 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-[var(--ms-text-muted)] transition-colors hover:bg-[var(--ms-surface-subtle)] hover:text-[var(--ms-text)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ms-focus-ring)]"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
 
-        <p className="text-center text-sm text-slate-600">
-          Don&apos;t have an account?{' '}
-          <Link to="/signup" className="font-medium text-[#C7A15A] hover:underline">
-            Sign up
-          </Link>
-        </p>
-      </form>
-    </div>
+          <Button
+            type="submit"
+            variant="accent"
+            size="lg"
+            fullWidth
+            disabled={loading || !isSupabaseConfigured}
+          >
+            {loading ? 'Signing in...' : 'Sign In'}
+          </Button>
+
+          <p className="border-t border-[var(--ms-border)] pt-4 text-center text-sm text-[var(--ms-text-secondary)]">
+            Don&apos;t have an account?{' '}
+            <Link
+              to="/signup"
+              className="font-semibold text-[var(--ms-purple-text)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
+            >
+              Sign up
+            </Link>
+          </p>
+        </form>
+      </Card>
+    </AuthSplitLayout>
   );
 }

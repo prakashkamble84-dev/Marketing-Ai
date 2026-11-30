@@ -13,7 +13,7 @@ interface DemoTabsProps {
 
 function renderTabIcon(tabId: DemoTabId, isActive: boolean) {
   const iconClass = `size-4 shrink-0 ${
-    isActive ? 'text-[#C7A15A]' : 'text-[var(--ms-gold-text)]'
+    isActive ? 'text-[#E9E2FA]' : 'text-[var(--ms-purple-text)]'
   }`;
 
   switch (tabId) {
@@ -68,8 +68,8 @@ export default function DemoTabs({ activeTab, onSelectTab }: DemoTabsProps) {
             onKeyDown={(event) => handleKeyDown(event, tab.id)}
             className={`relative flex min-h-[44px] grow items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2.5 text-left text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] sm:grow-0 sm:justify-start sm:px-3.5 sm:text-sm ${
               isActive
-                ? 'border-[#171717] bg-[#171717] text-white shadow-sm'
-                : 'border-[var(--ms-border)] bg-[var(--ms-canvas)]/70 text-[var(--ms-text-secondary)] hover:border-[var(--ms-border-strong)] hover:bg-[var(--ms-canvas)] hover:text-[var(--ms-text)]'
+                ? 'border-[#7655C9] bg-[#171717] text-white shadow-xs'
+                : 'border-[var(--ms-border)] bg-[var(--ms-canvas)]/70 text-[var(--ms-text-secondary)] hover:border-[#7655C9]/35 hover:bg-[var(--ms-lavender-soft)]/50 hover:text-[var(--ms-text)]'
             }`}
           >
             {renderTabIcon(tab.id, isActive)}
@@ -77,7 +77,7 @@ export default function DemoTabs({ activeTab, onSelectTab }: DemoTabsProps) {
             {isActive && (
               <span
                 aria-hidden="true"
-                className="absolute right-3 bottom-0 left-3 h-0.5 rounded-full bg-[#C7A15A]"
+                className="absolute right-3 bottom-0 left-3 h-0.5 rounded-full bg-[#7655C9]"
               />
             )}
           </button>

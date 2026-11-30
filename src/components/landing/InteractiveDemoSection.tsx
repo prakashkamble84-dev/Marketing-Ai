@@ -15,40 +15,39 @@ export default function InteractiveDemoSection() {
     <section
       id="demo"
       aria-labelledby="interactive-demo-heading"
-      className="scroll-mt-20 border-t border-[#E7E5E4] bg-[#F8F7F4] py-16 sm:py-20 lg:py-24"
+      className="scroll-mt-20 border-t border-[var(--ms-border)] bg-[var(--ms-canvas)] py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#8B6B2B]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ms-purple-text)]">
             EXPLORE THE PLATFORM
           </p>
 
           <h2
             id="interactive-demo-heading"
-            className="mt-3 font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-tight text-[#171717]"
+            className="mt-3 font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15] tracking-tight text-[var(--ms-text)]"
           >
             See your marketing workflow in action.
           </h2>
 
-          <p className="mt-4 text-base leading-relaxed text-[#525252] sm:text-lg">
-            Explore the tools that bring your brand, content, campaigns, and
-            marketing calendar together.
+          <p className="mt-4 text-base leading-relaxed text-[var(--ms-text-secondary)] sm:text-lg">
+            Switch through the interactive modules below to preview how brand
+            context, drafts, campaigns, and scheduling fit together.
           </p>
         </div>
 
-        <div className="mt-10 overflow-hidden rounded-2xl border border-[#E7E5E4] bg-white shadow-[0_24px_60px_-28px_rgba(23,23,23,0.12)] sm:mt-12">
+        <div className="mt-10 overflow-hidden rounded-2xl border border-[var(--ms-border)] bg-[var(--ms-surface)] shadow-[0_24px_60px_-28px_rgba(23,23,23,0.14)] sm:mt-12">
           {/* Workspace Chrome Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E7E5E4] bg-white px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-2.5">
-              <LayoutGrid
-                className="size-4 text-[#8B6B2B]"
-                aria-hidden="true"
-              />
-              <span className="text-sm font-semibold text-[#171717]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ms-border)] bg-[var(--ms-surface)] px-4 py-3 sm:px-6">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[var(--ms-lavender-soft)] text-[var(--ms-purple-text)]">
+                <LayoutGrid className="size-4" aria-hidden="true" />
+              </span>
+              <span className="truncate text-sm font-semibold text-[var(--ms-text)]">
                 Marketing Studio AI · Interactive Workspace Demo
               </span>
             </div>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-[#525252]">
+            <span className="shrink-0 whitespace-nowrap rounded-md border border-[var(--ms-border)] bg-[var(--ms-canvas)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-[var(--ms-text-secondary)]">
               Interactive sample preview
             </span>
           </div>
@@ -66,7 +65,7 @@ export default function InteractiveDemoSection() {
                 aria-labelledby={`demo-tab-${tab.id}`}
                 tabIndex={isActive ? 0 : -1}
                 hidden={!isActive}
-                className="bg-[#F8F7F4] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717] sm:p-6 lg:p-8"
+                className="bg-[var(--ms-canvas)] p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)] sm:p-6 lg:p-8"
               >
                 {tab.id === 'ai-studio' && <DemoAiStudio />}
                 {tab.id === 'content-library' && <DemoContentLibrary />}
@@ -78,12 +77,12 @@ export default function InteractiveDemoSection() {
         </div>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-4 text-center sm:mt-10 sm:flex-row">
-          <p className="text-base font-medium text-[#171717]">
+          <p className="text-base font-medium text-[var(--ms-text)]">
             Ready to build your marketing workspace?
           </p>
           <Link
             to="/signup"
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#171717] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2E2E2E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171717]"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#7655C9] px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#6242B6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
           >
             <span>Get Started</span>
             <ArrowRight className="size-4" aria-hidden="true" />

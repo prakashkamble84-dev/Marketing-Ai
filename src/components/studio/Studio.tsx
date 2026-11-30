@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  FolderOpen,
+  Palette,
+  RefreshCw,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useBrand } from '../../context/BrandContext';
 import { supabase } from '../../lib/supabase';
@@ -8,7 +15,25 @@ import { fetchWorkspaceContext } from '../../services/contentAssets';
 import { WorkspaceRole } from '../../types/contentAsset';
 import { resolveModuleDataMode } from '../../utils/appMode';
 import { isAuthRecoveryStatus, mapChatApiError } from '../../utils/chatUtils';
-import ContentTypeSelector from './ContentTypeSelector';
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  EmptyState,
+  ErrorBanner,
+  FieldHelper,
+  FieldLabel,
+  Input,
+  LoadingState,
+  Panel,
+  Select,
+  WorkspacePageHeader,
+} from '../ui';
+import ContentTypeSelector, { CONTENT_TYPES } from './ContentTypeSelector';
 
 export default function Studio() {
   const { session, user, appMode, authError } = useAuth();
@@ -27,6 +52,7 @@ export default function Studio() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<WorkspaceRole>(
     isDemoMode ? 'Owner' : 'Viewer'
@@ -34,6 +60,10 @@ export default function Studio() {
   const [contextLoading, setContextLoading] = useState<boolean>(
     dataMode === 'loading' || dataMode === 'live'
   );
+
+  useEffect(() => {
+    setForm((prev) => ({ ...prev, voice: brand.voice }));
+  }, [brand.voice]);
 
   useEffect(() => {
     if (isDemoMode) {
@@ -89,9 +119,13 @@ export default function Studio() {
           ['Owner', 'Admin', 'Editor'].includes(userRole)
       );
 
+  const selectedContentType =
+    CONTENT_TYPES.find((item) => item.id === activeType) ?? CONTENT_TYPES[0];
+
   const handleGenerate = async () => {
     setError('');
     setNeedsSignIn(false);
+    setCopied(false);
 
     if (isDemoMode) {
       setLoading(true);
@@ -191,36 +225,61 @@ export default function Studio() {
     }
   };
 
+  const handleCopyResult = async () => {
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(result);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
-      <div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-2xl font-bold text-slate-900">AI Studio</h1>
-          <span
-            className={`rounded-md border px-2 py-0.5 text-xs font-medium ${
-              isDemoMode
-                ? 'border-amber-200 bg-amber-50 text-amber-800'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-            }`}
-          >
-            {isDemoMode ? 'Demo Mode' : 'Supabase Connected'}
-          </span>
-        </div>
-        <p className="text-slate-600">
-          {brandLoading
+      <WorkspacePageHeader
+        title="AI Studio"
+        description={
+          brandLoading
             ? 'Loading workspace brand context...'
-            : `Create on-brand marketing content for ${brand.name || 'your workspace'}.`}
-        </p>
-      </div>
+            : `Create on-brand marketing content for ${brand.name || 'your workspace'}.`
+        }
+        isDemoMode={isDemoMode}
+        actions={
+          <>
+            <Link
+              to="/brand-kit"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--ms-border-strong)] bg-[var(--ms-surface)] px-4 py-2 text-sm font-medium text-[var(--ms-text)] transition-colors hover:bg-[var(--ms-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
+            >
+              <Palette size={16} className="text-[var(--ms-gold-text)]" aria-hidden="true" />
+              Brand Kit
+            </Link>
+            <Link
+              to="/assets"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--ms-border-strong)] bg-[var(--ms-surface)] px-4 py-2 text-sm font-medium text-[var(--ms-text)] transition-colors hover:bg-[var(--ms-surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ms-focus-ring)]"
+            >
+              <FolderOpen size={16} aria-hidden="true" />
+              Content Library
+            </Link>
+          </>
+        }
+      />
+
+      {isDemoMode && (
+        <div className="rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] px-4 py-3 text-xs leading-relaxed text-[var(--ms-warning-text)]">
+          Demo mode active: content generation returns local preview copy because Supabase is not configured in this environment.
+        </div>
+      )}
 
       {!isDemoMode && dataMode === 'live' && !contextLoading && !workspaceId && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] px-4 py-3 text-sm text-[var(--ms-warning-text)]">
           <span>
             You do not have an active workspace yet. Finish onboarding to unlock AI content generation.
           </span>
           <Link
             to="/onboarding"
-            className="rounded-lg bg-[#171717] px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+            className="inline-flex min-h-[36px] items-center rounded-lg bg-[#171717] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
           >
             Complete Workspace Setup
           </Link>
@@ -232,117 +291,231 @@ export default function Studio() {
         !contextLoading &&
         workspaceId &&
         userRole === 'Viewer' && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700">
-            You have <span className="font-semibold">Viewer</span> access in this workspace. Content generation is limited to Owners, Admins, and Editors.
+          <div className="rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface)] px-4 py-3 text-sm text-[var(--ms-text-secondary)]">
+            You have <strong className="text-[var(--ms-text)]">Viewer</strong> access in this workspace. Content generation is limited to Owners, Admins, and Editors.
           </div>
         )}
 
-      <ContentTypeSelector activeType={activeType} onSelect={setActiveType} />
+      <section aria-label="Content format selector" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[var(--ms-text)]">
+            Select content format
+          </h2>
+          <span className="text-xs text-[var(--ms-text-muted)]">
+            Active: {selectedContentType.name}
+          </span>
+        </div>
+        <ContentTypeSelector activeType={activeType} onSelect={setActiveType} />
+      </section>
 
       {error && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          <div className="flex items-center gap-2">
-            <AlertCircle size={16} className="shrink-0" />
-            <span>{error}</span>
-          </div>
-          {needsSignIn && (
-            <Link
-              to="/signin"
-              className="rounded-md bg-rose-700 px-3 py-1 text-xs font-medium text-white hover:bg-rose-800"
-            >
-              Sign in again
-            </Link>
-          )}
-        </div>
+        <ErrorBanner
+          message={error}
+          action={
+            needsSignIn ? (
+              <Link
+                to="/signin"
+                className="inline-flex min-h-[34px] items-center rounded-lg bg-[#171717] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+              >
+                Sign in again
+              </Link>
+            ) : undefined
+          }
+        />
       )}
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
-        {/* Creation Form */}
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 font-semibold text-slate-900">
-            Content Configuration
-          </h3>
-          <input
-            placeholder="What are you promoting?"
-            className="w-full rounded-lg border p-2.5 disabled:bg-slate-50"
-            disabled={!canGenerateContent}
-            value={form.product}
-            onChange={(e) => setForm({ ...form, product: e.target.value })}
-          />
-          <input
-            placeholder="Who is it for? (e.g., Young professionals)"
-            className="w-full rounded-lg border p-2.5 disabled:bg-slate-50"
-            disabled={!canGenerateContent}
-            value={form.audience}
-            onChange={(e) => setForm({ ...form, audience: e.target.value })}
-          />
-          <select
-            className="w-full rounded-lg border p-2.5 disabled:bg-slate-50"
-            disabled={!canGenerateContent}
-            value={form.goal}
-            onChange={(e) => setForm({ ...form, goal: e.target.value })}
-          >
-            <option>Awareness</option>
-            <option>Engagement</option>
-            <option>Leads</option>
-            <option>Sales</option>
-          </select>
-          <div className="text-sm">
-            Brand Voice: <span className="font-semibold">{form.voice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={handleGenerate}
-            className="w-full rounded-lg bg-[#171717] p-3 font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-            disabled={loading || !canGenerateContent}
-          >
-            {loading ? 'Generating...' : 'Generate content'}
-          </button>
-        </div>
-
-        {/* Preview */}
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <h3 className="mb-4 font-semibold text-slate-900">
-            Creative Brief Preview
-          </h3>
-          <div
-            className="rounded-lg border border-slate-100 p-4"
-            style={{ borderColor: brand.primaryColor }}
-          >
-            <div className="space-y-2 text-sm text-slate-700">
-              <p>
-                <strong>Brand:</strong> {brand.name || 'Workspace'}
-              </p>
-              <p>
-                <strong>Content:</strong> {activeType}
-              </p>
-              <p>
-                <strong>Promoting:</strong> {form.product || '...'}
-              </p>
-              <p>
-                <strong>Audience:</strong> {form.audience || '...'}
-              </p>
-              <p>
-                <strong>Goal:</strong> {form.goal}
-              </p>
-              <p>
-                <strong>Voice:</strong> {form.voice}
-              </p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left Column: Prompt & Generation Settings */}
+        <Card className="lg:col-span-5">
+          <CardHeader>
+            <div>
+              <CardTitle>Content Configuration</CardTitle>
+              <CardDescription>
+                Provide campaign details and let your Brand Kit guide tone.
+              </CardDescription>
             </div>
-          </div>
-
-          {result && (
-            <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800">
-              <h4 className="mb-2 font-semibold">
-                {isDemoMode ? 'Generated Result (Demo)' : 'Generated Result'}
-              </h4>
-              <p className="whitespace-pre-wrap">{result}</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <FieldLabel htmlFor="studio-product" required={!isDemoMode}>
+                What are you promoting?
+              </FieldLabel>
+              <Input
+                id="studio-product"
+                placeholder="e.g., Botanical Hydration Serum launch"
+                disabled={!canGenerateContent}
+                value={form.product}
+                onChange={(e) => setForm({ ...form, product: e.target.value })}
+              />
             </div>
-          )}
-        </div>
+
+            <div>
+              <FieldLabel htmlFor="studio-audience">Target audience</FieldLabel>
+              <Input
+                id="studio-audience"
+                placeholder="e.g., Eco-conscious skincare shoppers"
+                disabled={!canGenerateContent}
+                value={form.audience}
+                onChange={(e) => setForm({ ...form, audience: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <FieldLabel htmlFor="studio-goal">Campaign goal</FieldLabel>
+              <Select
+                id="studio-goal"
+                disabled={!canGenerateContent}
+                value={form.goal}
+                onChange={(e) => setForm({ ...form, goal: e.target.value })}
+              >
+                <option>Awareness</option>
+                <option>Engagement</option>
+                <option>Leads</option>
+                <option>Sales</option>
+              </Select>
+            </div>
+
+            <Panel className="p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-[var(--ms-text-muted)]">
+                  Applied Brand Context
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ms-text)]">
+                  <span
+                    aria-hidden="true"
+                    className="size-2.5 rounded-full border border-[var(--ms-border)]"
+                    style={{ backgroundColor: brand.primaryColor }}
+                  />
+                  {brand.name || 'Workspace'}
+                </span>
+              </div>
+              <FieldHelper className="mt-1.5">
+                Voice: <strong className="text-[var(--ms-text)]">{form.voice}</strong> · Updated from your workspace Brand Kit.
+              </FieldHelper>
+            </Panel>
+
+            <Button
+              type="button"
+              variant="accent"
+              size="lg"
+              fullWidth
+              onClick={handleGenerate}
+              disabled={loading || !canGenerateContent}
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              {loading ? 'Generating...' : 'Generate content'}
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Right Column: Creative Brief & Output */}
+        <Card className="flex flex-col lg:col-span-7">
+          <CardHeader>
+            <div>
+              <CardTitle>Creative Brief & Output</CardTitle>
+              <CardDescription>
+                Live brief parameters paired with your generated draft.
+              </CardDescription>
+            </div>
+            <Badge variant="purple">{selectedContentType.name}</Badge>
+          </CardHeader>
+
+          <CardContent className="flex flex-1 flex-col gap-5">
+            <Panel className="p-4">
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-[var(--ms-text-muted)]">Brand</dt>
+                  <dd className="mt-0.5 flex min-w-0 items-center gap-2 font-medium text-[var(--ms-text)]">
+                    <span
+                      aria-hidden="true"
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: brand.primaryColor }}
+                    />
+                    <span className="truncate">{brand.name || 'Workspace'}</span>
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-[var(--ms-text-muted)]">Content type</dt>
+                  <dd className="mt-0.5 truncate font-medium text-[var(--ms-text)]">
+                    {selectedContentType.name} ({activeType})
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-[var(--ms-text-muted)]">Promoting</dt>
+                  <dd className="mt-0.5 truncate font-medium text-[var(--ms-text)]">
+                    {form.product.trim() || 'Not specified yet'}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-[var(--ms-text-muted)]">Target audience</dt>
+                  <dd className="mt-0.5 truncate font-medium text-[var(--ms-text)]">
+                    {form.audience.trim() || 'General audience'}
+                  </dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-[var(--ms-text-muted)]">Goal</dt>
+                  <dd className="mt-0.5 truncate font-medium text-[var(--ms-text)]">{form.goal}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-[var(--ms-text-muted)]">Brand voice</dt>
+                  <dd className="mt-0.5 truncate font-medium text-[var(--ms-text)]">{form.voice}</dd>
+                </div>
+              </dl>
+            </Panel>
+
+            {loading ? (
+              <div className="rounded-xl border border-[var(--ms-border)] bg-[var(--ms-surface-subtle)] p-5">
+                <LoadingState rows={3} label="Generating marketing content..." />
+              </div>
+            ) : result ? (
+              <div className="flex flex-1 flex-col rounded-xl border border-[var(--ms-border-strong)] bg-[var(--ms-canvas)] p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--ms-border)] pb-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-display text-sm font-semibold text-[var(--ms-text)]">
+                      {isDemoMode ? 'Generated Draft (Demo)' : 'Generated Draft'}
+                    </h3>
+                    <Badge variant={isDemoMode ? 'warning' : 'success'}>
+                      {isDemoMode ? 'Preview' : 'Ready'}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleCopyResult}
+                    >
+                      {copied ? (
+                        <Check size={14} className="text-[var(--ms-success-text)]" aria-hidden="true" />
+                      ) : (
+                        <Copy size={14} aria-hidden="true" />
+                      )}
+                      {copied ? 'Copied' : 'Copy'}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={handleGenerate}
+                      disabled={loading || !canGenerateContent}
+                    >
+                      <RefreshCw size={14} aria-hidden="true" />
+                      Regenerate
+                    </Button>
+                  </div>
+                </div>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--ms-text)]">
+                  {result}
+                </p>
+              </div>
+            ) : (
+              <EmptyState
+                icon={Sparkles}
+                title="Ready to draft your campaign copy"
+                description="Fill in what you are promoting on the left and click Generate content to create an on-brand draft."
+                className="flex-1"
+              />
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
