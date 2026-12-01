@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CheckCircle2, Mail } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { clientSupabaseConfig, isSupabaseConfigured } from '../../lib/supabase';
 import { resendVerificationEmail } from '../../services/authOnboarding';
 import {
   isUserEmailVerified,
@@ -10,9 +10,18 @@ import {
   mapAuthErrorMessage,
   normalizeAuthEmail,
 } from '../../utils/authUtils';
+import {
+  getClientAuthConfigFeedback,
+  isClientDemoModeAllowed,
+} from '../../utils/envConfig';
 
 export default function VerifyEmail() {
-  const { user, session, isConfigured } = useAuth();
+  const { user, session } = useAuth();
+  const configFeedback = getClientAuthConfigFeedback({
+    config: clientSupabaseConfig,
+    isDemoAllowed: isClientDemoModeAllowed(import.meta.env),
+    action: 'verify',
+  });
   const [searchParams] = useSearchParams();
   const location = useLocation();
 
@@ -105,9 +114,12 @@ export default function VerifyEmail() {
               </div>
             </div>
 
-            {!isConfigured && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                Supabase is not configured in this environment.
+            {!configFeedback.isAvailable && configFeedback.bannerMessage && (
+              <div
+                role="alert"
+                className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
+              >
+                {configFeedback.bannerMessage}
               </div>
             )}
 

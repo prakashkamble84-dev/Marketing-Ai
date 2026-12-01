@@ -1,14 +1,23 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { clientSupabaseConfig, isSupabaseConfigured } from '../../lib/supabase';
 import { sendPasswordResetEmail } from '../../services/authOnboarding';
 import {
   isValidAuthEmail,
   mapAuthErrorMessage,
   normalizeAuthEmail,
 } from '../../utils/authUtils';
+import {
+  getClientAuthConfigFeedback,
+  isClientDemoModeAllowed,
+} from '../../utils/envConfig';
 
 export default function ForgotPassword() {
+  const configFeedback = getClientAuthConfigFeedback({
+    config: clientSupabaseConfig,
+    isDemoAllowed: isClientDemoModeAllowed(import.meta.env),
+    action: 'recovery',
+  });
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -20,7 +29,8 @@ export default function ForgotPassword() {
 
     if (!isSupabaseConfigured) {
       setError(
-        'Supabase authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment.'
+        configFeedback.submitErrorMessage ||
+          'Password recovery is unavailable because required application configuration is missing.'
       );
       return;
     }
@@ -68,9 +78,12 @@ export default function ForgotPassword() {
           </p>
         </div>
 
-        {!isSupabaseConfigured && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-            Supabase is not configured in this environment.
+        {!configFeedback.isAvailable && configFeedback.bannerMessage && (
+          <div
+            role="alert"
+            className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800"
+          >
+            {configFeedback.bannerMessage}
           </div>
         )}
 

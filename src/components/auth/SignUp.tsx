@@ -2,14 +2,21 @@ import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import {
+  clientSupabaseConfig,
+  isSupabaseConfigured,
+  supabase,
+} from '../../lib/supabase';
 import {
   isValidAuthEmail,
   mapAuthErrorMessage,
   normalizeAuthEmail,
   validatePasswordStrength,
 } from '../../utils/authUtils';
-import { isClientDemoModeAllowed } from '../../utils/envConfig';
+import {
+  getClientAuthConfigFeedback,
+  isClientDemoModeAllowed,
+} from '../../utils/envConfig';
 import { Button, Card, ErrorBanner, FieldHelper, FieldLabel, Input } from '../ui';
 import AuthSplitLayout from './AuthSplitLayout';
 
@@ -21,6 +28,12 @@ const SIGNUP_PANEL_HIGHLIGHTS = [
 
 export default function SignUp() {
   const { session, isConfigured } = useAuth();
+  const isDemoAllowed = isClientDemoModeAllowed(import.meta.env);
+  const configFeedback = getClientAuthConfigFeedback({
+    config: clientSupabaseConfig,
+    isDemoAllowed,
+    action: 'signup',
+  });
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,7 +54,8 @@ export default function SignUp() {
 
     if (!supabase || !isSupabaseConfigured) {
       setError(
-        'Supabase authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment.'
+        configFeedback.submitErrorMessage ||
+          'Account registration is unavailable because required application configuration is missing.'
       );
       return;
     }
@@ -122,21 +136,20 @@ export default function SignUp() {
             </p>
           </div>
 
-          {!isSupabaseConfigured && (
-            <div className="space-y-2 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-3.5 text-xs leading-relaxed text-[var(--ms-warning-text)]">
-              <p>
-                {isClientDemoModeAllowed(import.meta.env) ? (
-                  <>
-                    Supabase is not configured. Set{' '}
-                    <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-                    <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in
-                    your environment to enable sign up.
-                  </>
-                ) : (
-                  'Account registration is unavailable because required application configuration is missing.'
-                )}
-              </p>
-              {isClientDemoModeAllowed(import.meta.env) && (
+          {!configFeedback.isAvailable && configFeedback.bannerMessage && (
+            <div
+              role="alert"
+              className="space-y-2 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-3.5 text-xs leading-relaxed text-[var(--ms-warning-text)]"
+            >
+              <p>{configFeedback.bannerMessage}</p>
+              {configFeedback.showDevEnvHint && (
+                <p>
+                  Set <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                  <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> in
+                  your environment to enable sign up.
+                </p>
+              )}
+              {configFeedback.showDemoModeLink && (
                 <Link
                   to="/overview"
                   className="inline-block font-semibold underline underline-offset-2"
@@ -147,7 +160,9 @@ export default function SignUp() {
             </div>
           )}
 
-          {error && <ErrorBanner message={error} />}
+          {error && error !== configFeedback.bannerMessage && (
+            <ErrorBanner message={error} />
+          )}
 
           <div>
             <FieldLabel htmlFor="signup-name">Full name</FieldLabel>

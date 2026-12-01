@@ -10,8 +10,8 @@ import {
 import { Session, User } from '@supabase/supabase-js';
 import {
   supabase,
+  clientSupabaseConfig,
   isSupabaseConfigured,
-  supabaseConfigError,
 } from '../lib/supabase';
 import {
   AppMode,
@@ -19,7 +19,10 @@ import {
   isLiveAppMode,
   resolveAppMode,
 } from '../utils/appMode';
-import { isClientDemoModeAllowed } from '../utils/envConfig';
+import {
+  getClientAuthConfigFeedback,
+  isClientDemoModeAllowed,
+} from '../utils/envConfig';
 
 interface AuthContextValue {
   session: Session | null;
@@ -36,10 +39,11 @@ interface AuthContextValue {
 }
 
 const demoModeAllowedInEnv = isClientDemoModeAllowed(import.meta.env);
-const unconfiguredProductionError = !isSupabaseConfigured && !demoModeAllowedInEnv
-  ? supabaseConfigError ||
-    'Authentication service is unavailable because required application configuration is missing.'
-  : supabaseConfigError;
+const unconfiguredProductionError = getClientAuthConfigFeedback({
+  config: clientSupabaseConfig,
+  isDemoAllowed: demoModeAllowedInEnv,
+  action: 'signin',
+}).bannerMessage;
 
 const initialMode = resolveAppMode({
   isConfigured: isSupabaseConfigured,

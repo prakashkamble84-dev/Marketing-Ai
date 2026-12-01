@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build:client"
+  publish = "dist"
+
+# If hosting the Express backend (server.ts) separately, add a proxy rule for /api/*
+# BEFORE the SPA catch-all redirect below:
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://your-express-backend.example.com/api/:splat"
+#   status = 200
+#   force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

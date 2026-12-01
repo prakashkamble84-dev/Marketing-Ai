@@ -2,13 +2,20 @@ import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { isSupabaseConfigured, supabase } from '../../lib/supabase';
+import {
+  clientSupabaseConfig,
+  isSupabaseConfigured,
+  supabase,
+} from '../../lib/supabase';
 import {
   isValidAuthEmail,
   mapAuthErrorMessage,
   normalizeAuthEmail,
 } from '../../utils/authUtils';
-import { isClientDemoModeAllowed } from '../../utils/envConfig';
+import {
+  getClientAuthConfigFeedback,
+  isClientDemoModeAllowed,
+} from '../../utils/envConfig';
 import { Button, Card, ErrorBanner, FieldLabel, Input } from '../ui';
 import AuthSplitLayout from './AuthSplitLayout';
 
@@ -43,10 +50,23 @@ export default function SignIn() {
     typeof (location.state as { authError?: unknown }).authError === 'string'
       ? (location.state as { authError: string }).authError
       : '';
+  const isDemoAllowed = isClientDemoModeAllowed(import.meta.env);
+  const configFeedback = getClientAuthConfigFeedback({
+    config: clientSupabaseConfig,
+    isDemoAllowed,
+    action: 'signin',
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState(() => redirectedAuthError || authError || '');
+  const initialFormError =
+    redirectedAuthError &&
+    redirectedAuthError !== configFeedback.bannerMessage
+      ? redirectedAuthError
+      : authError && authError !== configFeedback.bannerMessage
+        ? authError
+        : '';
+  const [error, setError] = useState(initialFormError);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -59,10 +79,14 @@ export default function SignIn() {
   }, [isConfigured, session, navigate, redirectTo]);
 
   useEffect(() => {
-    if (authError && !error) {
+    if (
+      authError &&
+      authError !== configFeedback.bannerMessage &&
+      !error
+    ) {
       setError(authError);
     }
-  }, [authError, error]);
+  }, [authError, configFeedback.bannerMessage, error]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +94,8 @@ export default function SignIn() {
 
     if (!supabase || !isSupabaseConfigured) {
       setError(
-        'Supabase authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your environment.'
+        configFeedback.submitErrorMessage ||
+          'Authentication service is unavailable because required application configuration is missing.'
       );
       return;
     }
@@ -134,21 +159,20 @@ export default function SignIn() {
             </p>
           </div>
 
-          {!isSupabaseConfigured && (
-            <div className="space-y-2 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-3.5 text-xs leading-relaxed text-[var(--ms-warning-text)]">
-              <p>
-                {isClientDemoModeAllowed(import.meta.env) ? (
-                  <>
-                    Supabase is not configured. Set{' '}
-                    <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-                    <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> to
-                    enable authentication.
-                  </>
-                ) : (
-                  'Authentication service is unavailable because required application configuration is missing.'
-                )}
-              </p>
-              {isClientDemoModeAllowed(import.meta.env) && (
+          {!configFeedback.isAvailable && configFeedback.bannerMessage && (
+            <div
+              role="alert"
+              className="space-y-2 rounded-xl border border-[var(--ms-warning-border)] bg-[var(--ms-warning-surface)] p-3.5 text-xs leading-relaxed text-[var(--ms-warning-text)]"
+            >
+              <p>{configFeedback.bannerMessage}</p>
+              {configFeedback.showDevEnvHint && (
+                <p>
+                  Set <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
+                  <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> to
+                  enable authentication.
+                </p>
+              )}
+              {configFeedback.showDemoModeLink && (
                 <Link
                   to="/overview"
                   className="inline-block font-semibold underline underline-offset-2"
@@ -159,7 +183,9 @@ export default function SignIn() {
             </div>
           )}
 
-          {error && <ErrorBanner message={error} />}
+          {error && error !== configFeedback.bannerMessage && (
+            <ErrorBanner message={error} />
+          )}
 
           <div>
             <FieldLabel htmlFor="signin-email">Email address</FieldLabel>

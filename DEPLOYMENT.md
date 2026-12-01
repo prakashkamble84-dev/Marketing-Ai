@@ -105,3 +105,22 @@ Configure the following secrets in Supabase (`supabase secrets set ...`):
 | `SUPABASE_ANON_KEY` | Auto-provided in Supabase | Supabase anon key for JWT verification (`getUser()` + `get_workspace_role`). |
 
 > Note: Supabase Edge Functions (`Deno`) cannot be executed by Node locally without Deno installed; verify `send-workspace-invite` end-to-end after deploying to your Supabase project with a valid Resend sender domain.
+
+---
+
+## 6. Netlify Deployment
+
+A repository-level `netlify.toml` configures Netlify builds with:
+- **Build command:** `npm run build:client`
+- **Publish directory:** `dist`
+- **SPA redirect:** `/* -> /index.html` (`200`) so direct visits to `/signin`, `/signup`, `/verify-email`, and `/reset-password` resolve cleanly.
+
+### Required Netlify Environment Variable Settings
+1. In **Site configuration → Environment variables**, set:
+   - `VITE_SUPABASE_URL` = your Supabase project URL (`https://<project-ref>.supabase.co`, without surrounding quotes)
+   - `VITE_SUPABASE_ANON_KEY` = your Supabase public `anon` JWT or `sb_publishable_...` key (never `sb_secret_*` or `service_role`, without surrounding quotes)
+2. Ensure both variables have **Builds** scope enabled for your target deploy context (**Production**, **Deploy Previews**, or **Branch deploys**). Vite statically inlines `VITE_*` values during `vite build`; variables restricted only to Runtime/Functions are unavailable during client bundling.
+3. Trigger **Trigger deploy → Clear cache and deploy site** after updating environment variables so Netlify does not reuse cached build outputs.
+4. In Supabase Dashboard (**Authentication → URL Configuration**), add your Netlify origin (`https://<site>.netlify.app` or custom domain) to **Site URL** and **Redirect URLs** (`/verify-email`, `/reset-password`).
+5. Because Netlify static hosting serves `dist/` only, host `server.ts` separately (or route `/api/*` in `netlify.toml`) if using live `/api/chat`.
+
